@@ -629,11 +629,8 @@ impl Core {
     pub(super) fn save_progress(&mut self) {
         let Some(db) = self.history_db() else { return };
         let Some(key) = self.current.as_ref().and_then(|c| c.media_key.clone()) else { return };
-        if self.mirror.state.media.is_none() {
-            return;
-        }
+        let Some(position) = self.mirror.position() else { return };
         self.last_position_save = Instant::now();
-        let position = self.mirror.time.pos;
         let duration = (self.mirror.time.dur > 0.0).then_some(self.mirror.time.dur);
         let finished_percent = self.config.playback.finished_percent;
         let memory = self.config.playback.remember_per_file.then(|| {
@@ -712,7 +709,7 @@ impl Core {
                 repeat: state.repeat,
                 shuffle: state.shuffle,
             },
-            position: if self.mirror.state.media.is_some() { self.mirror.time.pos } else { 0.0 },
+            position: self.mirror.position().unwrap_or(0.0),
             paused: true,
             window_mode: WindowMode::Normal,
             ui: self.ui.read().map(|ui| ui.clone()).unwrap_or_default(),

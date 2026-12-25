@@ -188,8 +188,16 @@ impl Mirror {
         self.inputs.loading = true;
         self.inputs.error = false;
         self.inputs.hold = false;
+        // The last file's. mpv has no new one before the file plays, seconds later for a link.
+        self.time.pos = 0.0;
         self.forget_error();
         self.refresh_status()
+    }
+
+    /// Where the open file is; none while it is still opening or if it could not be opened.
+    pub fn position(&self) -> Option<f64> {
+        let open = self.state.media.is_some() && !self.inputs.loading && !self.inputs.error;
+        open.then_some(self.time.pos)
     }
 
     fn forget_error(&mut self) {
@@ -237,13 +245,8 @@ impl Mirror {
 
     pub fn on_event(&mut self, event: &Event) -> Effects {
         match event {
-            Event::StartFile => {
-                self.inputs.loading = true;
-                self.inputs.error = false;
-                self.inputs.hold = false;
-                self.forget_error();
-                self.refresh_status()
-            }
+            // Again: the last file may have played on since the request.
+            Event::StartFile => Effects { time_now: true, ..self.begin_loading() },
             Event::FileLoaded => {
                 self.inputs.loading = false;
                 let mut effects = self.refresh_status();
@@ -392,6 +395,8 @@ impl Mirror {
             "duration" => {
                 self.time.dur = number;
                 effects.time = true;
+                // The last file's has gone; the new one's may be seconds away.
+                effects.time_now = number == 0.0;
                 effects.merge(self.refresh_media());
                 false
             }
@@ -970,6 +975,27 @@ mod tests {
         assert_eq!(m.time.pos, 12.5);
         m.on_event(&prop("demuxer-cache-time", Node::Double(40.0)));
         assert_eq!(m.time.cache_end, 40.0);
+    }
+
+    #[test]
+    fn a_file_that_is_opening_shows_nothing_of_the_last_one() {
+        let mut m = mirror();
+        statuses(&mut m, &load_sequence("a.mkv"));
+        m.on_event(&prop("time-pos", Node::Double(700.0)));
+        assert_eq!(m.position(), Some(700.0));
+
+        assert!(m.begin_loading().time_now);
+        assert_eq!((m.time.pos, m.position()), (0.0, None));
+        m.on_event(&prop("time-pos", Node::Double(700.1)));
+        assert_eq!(m.position(), None, "the last file's must not be saved as the new one's");
+        assert!(m.on_event(&Event::StartFile).time_now);
+        assert!(m.on_event(&prop("duration", Node::None)).time_now);
+        assert_eq!((m.time.pos, m.time.dur), (0.0, 0.0));
+
+        statuses(&mut m, &load_sequence("b.mkv"));
+        assert_eq!((m.position(), m.time.dur), (Some(0.0), 1420.0));
+        m.on_event(&Event::EndFile { reason: EndReason::Error, error: None });
+        assert_eq!(m.position(), None);
     }
 
     #[test]

@@ -19,6 +19,7 @@ Windows 11; on Linux the video picture is still missing.
   Settings → Network shows which yt-dlp is in use and can update or remove vihpluh's copy. Nothing is
   downloaded without a click.
 - "Opening link…", with a Cancel button, while a link takes its time to start.
+- Links show the title of what they play, in the queue and under Recent, instead of their address.
 - A link that is a list, such as a YouTube playlist or the address of an `.m3u`, fills the queue with its
   entries. Before, the first one played and the rest were out of reach.
 - **Check for updates**, in the ☰ menu, the command palette, and Settings → General: asks GitHub for the
@@ -44,6 +45,8 @@ Windows 11; on Linux the video picture is still missing.
 - The picture no longer jumps the wrong way for one frame when the sidebar or the queue opens or closes.
 - The list of all shortcuts (F1) scrolls down to its end. Most of it lay outside the window to the right,
   where the wheel did not reach.
+- While a file or link opens, vihpluh no longer shows the time of the one before it. A film that opened
+  paused could also be given the last film's position to resume from.
 - The portable zip stores its entries with `/` separators, so unzip tools other than Windows Explorer
   extract it into a folder instead of into file names containing `\`.
 
