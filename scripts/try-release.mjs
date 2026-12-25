@@ -85,9 +85,11 @@ async function play(exe, name) {
     console.log(`  decoder ${state.hwdec}, error ${state.error}`);
     picture(name);
     const settingsKept = await core("config_get");
-    run("taskkill", ["/PID", String(program.pid)]); // without /F: asks the window to close
+    // Its own close button. Not taskkill: that also closes a hidden window of the toolkit's
+    // event loop, and the program then hangs.
+    void core("window_close");
     const code = await Promise.race([ended, sleep(15_000, "still running")]);
-    check(code === 0, `it closes when its window is closed (${code})`);
+    check(code === 0, `its close button ends it (${code})`);
     return settingsKept;
   } finally {
     if (program.exitCode === null) run("taskkill", ["/F", "/T", "/PID", String(program.pid)]);
