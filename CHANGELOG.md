@@ -47,6 +47,7 @@ Windows 11; on Linux the video picture is still missing.
   where the wheel did not reach.
 - While a file or link opens, vihpluh no longer shows the time of the one before it. A film that opened
   paused could also be given the last film's position to resume from.
+- The default subtitle font, "sans-serif", is no longer shown in a serif font.
 - The portable zip stores its entries with `/` separators, so unzip tools other than Windows Explorer
   extract it into a folder instead of into file names containing `\`.
 

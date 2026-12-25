@@ -99,7 +99,10 @@ export function FontPicker({
           disabled={disabled}
           className="flex h-7 min-w-0 flex-1 items-center gap-2 rounded-control border border-line bg-raised px-2 text-left text-base text-fg hover:border-line-strong disabled:text-fg-off"
         >
-          <span className="min-w-0 flex-1 truncate" style={{ fontFamily: `"${value}"` }}>
+          <span
+            className="min-w-0 flex-1 truncate"
+            style={{ fontFamily: `"${value}", var(--font-ui)` }}
+          >
             {value || "Default"}
           </span>
           <ChevronDown size={14} strokeWidth={1.5} className="shrink-0 text-fg-2" aria-hidden />
@@ -145,7 +148,10 @@ export function FontPicker({
                     <Check size={14} strokeWidth={1.5} className="text-accent-fg" aria-hidden />
                   )}
                 </span>
-                <span className="min-w-0 flex-1 truncate" style={{ fontFamily: `"${font}"` }}>
+                <span
+                  className="min-w-0 flex-1 truncate"
+                  style={{ fontFamily: `"${font}", var(--font-ui)` }}
+                >
                   {font}
                 </span>
               </button>
