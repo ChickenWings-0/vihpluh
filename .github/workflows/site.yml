@@ -37,7 +37,8 @@ jobs:
         with:
           ref: main
 
-      # Releases before 0.2.0 lack the files the page links to.
+      # Releases before 0.2.0 lack the files the page links to. Until there is one that has
+      # them, the page is built with made-up data and not published.
       - name: Look for the latest release's files
         id: release
         run: |
@@ -55,8 +56,7 @@ jobs:
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
       - name: Build the site
-        if: steps.release.outputs.ready
-        run: pnpm site:build
+        run: pnpm site:build ${{ !steps.release.outputs.ready && '--mode sample' || '' }}
 
       # GitHub counts downloads, so this is done once per release.
       - name: The page's links give the files it describes
