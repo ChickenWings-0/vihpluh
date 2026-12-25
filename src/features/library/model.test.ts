@@ -145,4 +145,12 @@ describe("cleanSource", () => {
     expect(cleanSource(" https://example.com/x ")).toBe("https://example.com/x");
     expect(cleanSource("   ")).toBeNull();
   });
+
+  it("completes an address typed without https://", () => {
+    expect(cleanSource("youtube.com/watch?v=abc")).toBe("https://youtube.com/watch?v=abc");
+    expect(cleanSource("cam.example.org:8080/live")).toBe("https://cam.example.org:8080/live");
+    for (const path of ["film.mkv", "D:/a.b/c.mkv", "\\\\nas\\a.b/c.mkv", "/home/me/a.mkv"]) {
+      expect(cleanSource(path)).toBe(path);
+    }
+  });
 });

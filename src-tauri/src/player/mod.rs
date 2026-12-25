@@ -14,6 +14,7 @@ mod gapless;
 pub mod headless;
 pub mod hwdec;
 mod inspector;
+mod links;
 pub mod mpv;
 pub mod observe;
 pub mod options;
@@ -24,6 +25,7 @@ pub mod subs;
 pub mod tracks;
 pub mod video;
 
+use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
@@ -48,6 +50,7 @@ use crate::platform::power::{self, Inhibitor};
 use crate::queue::session::{Session, UiPatch, UiState};
 use crate::queue::{Queue, QueueState};
 use crate::video::VideoSurface;
+use crate::ytdlp::YtDlp;
 pub use flow::QueueOp;
 use flow::{Current, Pending, Prepared};
 use mpv::{Event, Mpv, MpvError, Value};
@@ -78,6 +81,10 @@ enum CoreMsg {
     Open(OpenRequest, Option<String>),
     SetPaused(Option<bool>),
     Stop,
+    /// yt-dlp has just been installed: the link that failed without it gets another try.
+    RetryLink,
+    /// What mpv logged about the load that is about to be reported as failed.
+    LoadErrors(Vec<String>),
     /// Re-emit the current time (a frontend just took a snapshot).
     Resync,
     Media(MediaCommand),
@@ -142,6 +149,7 @@ pub struct Stores {
     pub shader_dir: PathBuf,
     pub cues: Arc<crate::subtitles::CueIndex>,
     pub presets: Arc<crate::presets::PresetStore>,
+    pub ytdlp: Arc<YtDlp>,
 }
 
 /// The handle IPC code talks to.
@@ -179,14 +187,13 @@ impl Player {
         cli_mpv_opts: &[(String, String)],
         stores: Stores,
     ) -> Result<Arc<Self>, PlayerError> {
-        let Stores { db, session_path, eq_presets, shader_dir, cues, presets } = stores;
+        let Stores { db, session_path, eq_presets, shader_dir, cues, presets, ytdlp } = stores;
         let _ = DEFAULT_SCREENSHOT_DIR.set(default_screenshot_dir.display().to_string());
         let caps = surface.capabilities();
         let chain =
             hwdec::hwdec_chain(caps.backend, caps.session, caps.gpu_vendor, &config.video.hwdec);
         let init = options::build(
             &config,
-            ytdlp_on_path(),
             surface.init_options(),
             chain.clone(),
             &screenshot_dir(&config),
@@ -279,6 +286,10 @@ impl Player {
                 presets,
                 preset: presets::PresetState::default(),
                 gapless: gapless::Gapless::default(),
+                ytdlp,
+                page_script: Arc::default(),
+                pages: links::Pages::default(),
+                load_errors: Vec::new(),
             };
             std::thread::Builder::new()
                 .name("core".into())
@@ -367,6 +378,14 @@ impl Player {
         match self.snapshot.read() {
             Ok(state) => state.clone(),
             Err(poisoned) => poisoned.into_inner().clone(),
+        }
+    }
+
+    /// What the player is doing now, without the time resync `snapshot` triggers.
+    pub fn status(&self) -> Status {
+        match self.snapshot.read() {
+            Ok(state) => state.status,
+            Err(poisoned) => poisoned.into_inner().status,
         }
     }
 
@@ -477,6 +496,11 @@ impl Player {
 
     pub fn stop(&self) {
         self.send(CoreMsg::Stop);
+    }
+
+    /// Opens the current link again if it had failed (yt-dlp has just been installed).
+    pub fn retry_link(&self) {
+        self.send(CoreMsg::RetryLink);
     }
 
     pub fn seek(&self, request: SeekRequest) -> Result<(), MpvError> {
@@ -704,23 +728,39 @@ fn screenshot_dir(config: &Config) -> String {
     DEFAULT_SCREENSHOT_DIR.get().cloned().unwrap_or_default()
 }
 
-fn ytdlp_on_path() -> bool {
-    let names: &[&str] = if cfg!(windows) { &["yt-dlp.exe"] } else { &["yt-dlp"] };
-    std::env::var_os("PATH").is_some_and(|path| {
-        std::env::split_paths(&path).any(|dir| names.iter().any(|name| dir.join(name).is_file()))
-    })
-}
-
 fn event_loop(mpv: &Mpv, tx: &Sender<CoreMsg>, stopping: &AtomicBool) {
+    let mut errors = links::ErrorLog::default();
+    let mut waiting = VecDeque::new();
     while !stopping.load(Ordering::SeqCst) {
-        match mpv.wait_event(1.0) {
+        let event = waiting.pop_front().unwrap_or_else(|| mpv.wait_event(1.0));
+        match event {
             Event::None => {}
             Event::Shutdown => {
                 let _ = tx.send(CoreMsg::Mpv(Event::Shutdown));
                 break;
             }
-            Event::LogMessage { prefix, level, text } => forward_log(&prefix, &level, &text),
+            Event::LogMessage { prefix, level, text } => {
+                forward_log(&prefix, &level, &text);
+                errors.note(&prefix, &level, &text);
+            }
             event => {
+                if matches!(event, Event::EndFile { reason: mpv::EndReason::Error, .. }) {
+                    // mpv hands over its log when nothing else is waiting, so what it logged
+                    // about this failure comes after it: fetch that first.
+                    for _ in 0..500 {
+                        match mpv.wait_event(0.0) {
+                            Event::None => break,
+                            Event::LogMessage { prefix, level, text } => {
+                                forward_log(&prefix, &level, &text);
+                                errors.note(&prefix, &level, &text);
+                            }
+                            later => waiting.push_back(later),
+                        }
+                    }
+                    let _ = tx.send(CoreMsg::LoadErrors(errors.take()));
+                } else if event == Event::StartFile {
+                    errors.clear();
+                }
                 if tx.send(CoreMsg::Mpv(event)).is_err() {
                     break;
                 }
@@ -788,6 +828,12 @@ struct Core {
     presets: Arc<crate::presets::PresetStore>,
     preset: presets::PresetState,
     gapless: gapless::Gapless,
+    ytdlp: Arc<YtDlp>,
+    page_script: Arc<links::PageScript>,
+    /// Whether web pages could be played when the current link was opened.
+    pages: links::Pages,
+    /// What mpv logged about the load that just failed.
+    load_errors: Vec<String>,
 }
 
 impl Core {
@@ -845,6 +891,8 @@ impl Core {
             CoreMsg::Open(request, start) => self.open(&request, start),
             CoreMsg::SetPaused(paused) => self.set_paused(paused),
             CoreMsg::Stop => self.stop(),
+            CoreMsg::RetryLink => self.retry_link(),
+            CoreMsg::LoadErrors(lines) => self.load_errors = lines,
             CoreMsg::Resync => self.time_now = true,
             CoreMsg::Media(command) => self.on_media_command(command),
             CoreMsg::Attached(window_handle) => self.on_attached(window_handle),
@@ -911,8 +959,10 @@ impl Core {
                 tracing::debug!(?reason, ?error, "end of file");
                 // A load that failed or was replaced never shows its frame.
                 crate::media::FIRST_FRAME.shown();
-                if *reason == mpv::EndReason::Eof {
-                    self.gapless_file_ended();
+                match reason {
+                    mpv::EndReason::Eof => self.gapless_file_ended(),
+                    mpv::EndReason::Redirect => self.take_over_list(),
+                    _ => {}
                 }
             }
             Event::FileLoaded => tracing::debug!("file loaded"),

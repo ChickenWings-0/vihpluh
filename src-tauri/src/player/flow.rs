@@ -7,7 +7,8 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use super::mpv::Value;
+use super::links::{self, Pages};
+use super::mpv::{Node, Value};
 use super::{Core, CoreMsg};
 use crate::config::schema::ResumeMode;
 use crate::ipc::dto::{
@@ -59,6 +60,7 @@ pub(super) struct Prepared {
     headers: Option<(Option<String>, Option<String>)>,
     /// The name a stream list gives this URL.
     channel: Option<String>,
+    pages: Pages,
 }
 
 /// What the core remembers about the file that is loaded.
@@ -245,6 +247,8 @@ impl Core {
         let db = if self.history_enabled() { self.db.clone() } else { None };
         let links_db = self.db.clone();
         let tx = self.tx.clone();
+        let network = self.config.network.clone();
+        let (mpv, ytdlp, script) = (self.mpv.clone(), self.ytdlp.clone(), self.page_script.clone());
         self.pending = Some(Pending { generation, item, opts, adopt });
         let spawned = std::thread::Builder::new().name("prepare".into()).spawn(move || {
             let media_key = match crate::media::identity::media_key(&source) {
@@ -289,7 +293,24 @@ impl Core {
                 }
                 _ => (None, None),
             };
-            let prepared = Prepared { generation, media_key, history, sub_links, headers, channel };
+            // Looked for each time: yt-dlp may have been installed a moment ago.
+            let pages = if is_url && links::may_be_a_page(&source) {
+                let program = if network.use_ytdlp { ytdlp.find() } else { None };
+                let pages = match &program {
+                    Some(_) => Pages::Ready,
+                    None if network.use_ytdlp => {
+                        let can_download = crate::platform::helper_archives().is_some();
+                        Pages::Missing { can_download }
+                    }
+                    None => Pages::Off,
+                };
+                script.ready(&mpv, program, &network.proxy, &ytdlp.cache);
+                pages
+            } else {
+                Pages::default()
+            };
+            let prepared =
+                Prepared { generation, media_key, history, sub_links, headers, channel, pages };
             let _ = tx.send(CoreMsg::Prepared(Box::new(prepared)));
         });
         if let Err(err) = spawned {
@@ -301,6 +322,7 @@ impl Core {
                 sub_links: Vec::new(),
                 headers: None,
                 channel: None,
+                pages: Pages::default(),
             }));
         }
     }
@@ -311,6 +333,7 @@ impl Core {
             return;
         };
         let Pending { item, opts, adopt, .. } = pending;
+        self.pages = prepared.pages;
         let playback = &self.config.playback;
         let mut paused = opts.paused.unwrap_or(!playback.autoplay);
         let mut start = opts.start.clone();
@@ -365,12 +388,7 @@ impl Core {
             self.run_command(&["loadfile", &item.source, "replace", "-1", &options]);
         }
 
-        if let (Some(db), Some(key)) =
-            (self.db.as_ref().filter(|_| self.config.library.track_history), &prepared.media_key)
-        {
-            let (key, source, title) = (key.clone(), item.source.clone(), item.title.clone());
-            db.spawn("record open", move |c| history::record_open(c, &key, &source, &title, None));
-        }
+        self.record_open(&item, prepared.media_key.as_deref());
         self.current = Some(Current {
             item_id: item.id,
             media_key: prepared.media_key,
@@ -386,6 +404,55 @@ impl Core {
         }
     }
 
+    fn record_open(&self, item: &QueueItem, media_key: Option<&str>) {
+        if let (Some(db), Some(key)) = (self.history_db(), media_key) {
+            let (key, source, title) = (key.to_string(), item.source.clone(), item.title.clone());
+            db.spawn("record open", move |c| history::record_open(c, &key, &source, &title, None));
+        }
+    }
+
+    /// A link can turn out to be a list: a YouTube playlist, or an `.m3u` on the web. mpv
+    /// puts the entries in its own playlist and opens the first. vihpluh's queue is the only
+    /// one there is, so they move there in the link's place, and mpv keeps just the entry it
+    /// is opening.
+    pub(super) fn take_over_list(&mut self) {
+        let Some(current) = self.current.as_ref().map(|c| c.item_id.clone()) else { return };
+        if self.queue.current().map(|i| i.id.as_str()) != Some(current.as_str()) {
+            return;
+        }
+        let entries: Vec<NewItem> = self
+            .mpv
+            .get_node("playlist")
+            .as_ref()
+            .and_then(Node::as_array)
+            .unwrap_or_default()
+            .iter()
+            .filter_map(|entry| {
+                let title = entry.str_field("title").filter(|t| !t.is_empty());
+                let item = NewItem::user(entry.str_field("filename")?);
+                Some(NewItem { title: title.map(str::to_string), ..item })
+            })
+            .collect();
+        if entries.len() < 2 {
+            return;
+        }
+        tracing::debug!(count = entries.len(), "the link is a list: its entries join the queue");
+        let Some(first) = self.queue.expand_current(entries) else { return };
+        self.run_command(&["playlist-clear"]);
+        let media_key = crate::media::identity::media_key(&first.source).ok();
+        let effects = self.mirror.expect_media(&first.source, media_key.clone());
+        self.apply(effects);
+        self.record_open(&first, media_key.as_deref());
+        self.current = Some(Current {
+            item_id: first.id,
+            media_key,
+            history: None,
+            sub_links: Vec::new(),
+            resumed_at: None,
+            offer_resume: None,
+        });
+    }
+
     /// The file is open: update the queue item, restore per-file memory, say where we resumed.
     pub(super) fn on_file_loaded(&mut self) {
         let Some(current) = self.current.clone() else { return };
@@ -393,9 +460,15 @@ impl Core {
         if self.queue.current().map(|i| i.id.as_str()) != Some(current.item_id.as_str()) {
             return;
         }
-        let title = self.mirror.state.media.as_ref().map(|m| m.title.clone());
+        // Asked for, not taken from the mirror: a link's own title arrives there after this event.
+        let title = self.mpv.get_string("media-title");
         let duration = self.mpv.get_f64("duration");
         self.queue.on_loaded(title.as_deref(), duration, current.media_key.as_deref());
+        let link = self.queue.current().filter(|item| item.is_url);
+        if let (Some(db), Some(key), Some(link)) = (self.history_db(), &current.media_key, link) {
+            let (key, title) = (key.clone(), link.title.clone());
+            db.spawn("title of a link", move |c| history::set_title(c, &key, &title));
+        }
 
         // Before per-file memory, so a remembered external track is there to be chosen.
         self.attach_sub_links(&current.sub_links);
@@ -460,22 +533,52 @@ impl Core {
     pub(super) fn apply_failure(&mut self, effects: crate::player::state::Effects) {
         let failed = effects.failed.clone();
         self.apply(effects);
-        if let Some(message) = failed {
+        let log = std::mem::take(&mut self.load_errors);
+        if let Some(mut message) = failed {
             self.current = None;
             // Name the queue's item: the mirrored media may still be the previous file.
-            let title = self.queue.current().map(|item| item.title.clone());
+            let item = self.queue.current().cloned();
+            let mut help = None;
+            if item.as_ref().is_some_and(|item| item.is_url) {
+                let reason = links::explain(&message, &log, self.pages);
+                message = reason.text;
+                // The words say what to do; the button is for where vihpluh can do it.
+                let can_download = crate::platform::helper_archives().is_some();
+                help = reason.help.filter(|_| can_download).map(links::Help::action);
+                self.mirror.explain_error(message.clone(), help.clone());
+            }
             let decision = self.queue.on_error(&message, self.config.playback.at_queue_end);
-            // Skips share one toast with the 3-strike summary, so a run of bad files ends
-            // as a single notice instead of a stack.
-            if !matches!(decision, Decision::GiveUp(_)) {
-                let text = match &title {
-                    Some(name) if !name.is_empty() => format!("Can't play {name}: {message}"),
+            // With nothing else to play, the idle screen says it. Skips share one toast with
+            // the 3-strike summary, so a run of bad files ends as a single notice instead of
+            // a stack.
+            if matches!(decision, Decision::Load(_)) {
+                let text = match &item {
+                    // A bare address is no name.
+                    Some(item) if item.is_url && item.title == item.source => {
+                        format!("Can't play this link: {message}")
+                    }
+                    Some(item) if !item.title.is_empty() => {
+                        format!("Can't play {}: {message}", item.title)
+                    }
                     _ => format!("Can't play this file: {message}"),
                 };
-                let osd = OsdEvent::new(OsdKind::Error, text).grouped(QUEUE_ERRORS);
+                let mut osd = OsdEvent::new(OsdKind::Error, text).grouped(QUEUE_ERRORS);
+                osd.action = help;
                 self.emit(events::OSD_SHOW, &osd);
             }
             self.apply_decision(decision, LoadOpts::default());
+        }
+    }
+
+    /// yt-dlp is new: the link that asked for it gets another try, if it is still the one on
+    /// screen. Any other failure has nothing to gain.
+    pub(super) fn retry_link(&mut self) {
+        let state = &self.mirror.state;
+        if state.status != Status::Error || state.error_action.is_none() {
+            return;
+        }
+        if let Some(item) = self.queue.current().filter(|item| item.is_url).cloned() {
+            self.load(item, LoadOpts::default());
         }
     }
 

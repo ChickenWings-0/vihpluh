@@ -145,6 +145,9 @@ Keys are physical US-layout positions (§3.1). "—" = unbound by default.
 | `app.reveal_current` | Show current file in file manager | — |
 | `presets.save_current` | Save current settings as preset… | `Ctrl+S` |
 | `presets.update_current` | Update applied preset | — |
+| `app.check_updates` | Check for updates (asks GitHub once; the ☰ menu, Settings → General) | — |
+| `app.open_download_page` | Open the download page in the browser | — |
+| `app.get_ytdlp` | Download or update yt-dlp (for YouTube and other page links) | — |
 | `app.quit` | Quit | `Ctrl+Q` |
 | `mpv.command` | Raw mpv command (custom bindings only, §3.4) | — |
 
@@ -336,6 +339,7 @@ Settings marked ⟳ apply after restart; everything else applies live.
 | `general.screenshot_format` | enum(`png`\|`jpg`\|`webp`) | `png` | Screenshot format | PNG is lossless; JPG and WebP are smaller. |
 | `general.screenshot_template` | string | `"%F-%wH.%wM.%wS"` | Screenshot file name | mpv template: %F = file name, %wH.%wM.%wS = timestamp. A name already taken gets -0001, -0002…. |
 | `general.log_level` | enum(`error`\|`warn`\|`info`\|`debug`\|`trace`) | `warn` | Log detail | Higher levels help diagnose problems but write more to disk. |
+| `general.check_updates` | bool | `false` | Check for updates daily | Asks GitHub for the latest version number once a day and tells you when it is newer. Covers yt-dlp too if vihpluh downloaded it. Nothing is downloaded or installed. *(The first check runs within a minute of switching it on. Each new version is announced once, while nothing is playing. "Check for updates" below the setting works either way.)* |
 
 ### 5.2 Interface
 
@@ -474,7 +478,7 @@ Library and pinned folders are managed in the Library drawer and in this page (l
 
 | Key | Type | Default | Label | Tooltip | mpv |
 |---|---|---|---|---|---|
-| `network.use_ytdlp` | bool | `true` | Play web page links with yt-dlp | Needs yt-dlp installed. Lets you paste video page addresses, not just direct streams. | `ytdl` |
+| `network.use_ytdlp` | bool | `true` | Play web page links with yt-dlp | Lets you open video page addresses such as YouTube's, not just direct streams. yt-dlp finds the video in the page. *(yt-dlp is looked for each time a link is opened: vihpluh's own copy first, then `PATH`. "Web page links" below the settings shows which one is in use, and downloads, updates, or removes vihpluh's own.)* | `ytdl` |
 | `network.ytdlp_format` | string | `"bestvideo[height<=?2160]+bestaudio/best"` | Preferred stream quality | yt-dlp format expression. | `ytdl-format` |
 | `network.user_agent` | string | `""` | Browser identity | Some streams need a specific user agent. Empty uses the default. | `user-agent` |
 | `network.proxy` | string | `""` | Proxy | For example http://127.0.0.1:8080. | `http-proxy` |

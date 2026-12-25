@@ -4,7 +4,7 @@ How to install, run, and get the most out of vihpluh. Every shortcut below is th
 `vihpluh` keymap; all of them can be changed (see [Customization](#9-customization-and-keybindings)).
 The complete list of actions, shortcuts, and settings is in [KEYBINDS_AND_CONFIG](KEYBINDS_AND_CONFIG.md).
 
-> **Platform status.** Version 0.1.0 is released for Windows, and everything here has been exercised
+> **Platform status.** The Windows version is released, and everything here has been exercised
 > on Windows 11. On Linux the app builds and its tests pass, but the video backend is not finished and
 > it has not been run on a desktop yet; Linux paths and behaviour below describe the intended design.
 
@@ -31,8 +31,8 @@ Download either package from [GitHub Releases](https://github.com/ChickenWings-0
 
 | Package | What it does |
 |---|---|
-| `vihpluh_<version>_x64-setup.exe` | Per-user installer (no administrator rights). Installs `vihpluh.exe` with `libmpv-2.dll` beside it and registers "Open with" for common video, audio, and playlist types. |
-| `vihpluh-<version>-windows-x64-portable.zip` | Unzip anywhere (a USB stick works). It contains an empty file named `portable`, so every setting and cache stays in a `data` folder next to the executable. |
+| `vihpluh-windows-x64-setup.exe` | Per-user installer (no administrator rights). Installs `vihpluh.exe` with `libmpv-2.dll` beside it and registers "Open with" for common video, audio, and playlist types. |
+| `vihpluh-windows-x64-portable.zip` | Unzip anywhere (a USB stick works). It contains an empty file named `portable`, so every setting and cache stays in a `data` folder next to the executable. |
 
 The WebView2 runtime is part of Windows 11 and Windows 10 1803+. If it is missing:
 `winget install --id Microsoft.EdgeWebView2Runtime`.
@@ -55,8 +55,8 @@ vihpluh stores only what you change. An untouched install writes no config file 
 | What | Windows | Linux |
 |---|---|---|
 | Config: `config.toml`, `keybinds.toml`, `eq-presets.toml`, `presets/`, `playlists/`, `shaders/` | `%APPDATA%\vihpluh\` | `~/.config/vihpluh/` (`$XDG_CONFIG_HOME`) |
-| Data: `vihpluh.db` (library, history, bookmarks), `session.json`, `window.json` | `%LOCALAPPDATA%\vihpluh\data\` | `~/.local/share/vihpluh/` (`$XDG_DATA_HOME`) |
-| Cache: `thumbs/`, `waveforms/`, `cues/` | `%LOCALAPPDATA%\vihpluh\cache\` | `~/.cache/vihpluh/` (`$XDG_CACHE_HOME`) |
+| Data: `vihpluh.db` (library, history, bookmarks), `session.json`, `window.json`, `updates.json`; `helpers/` and `yt-dlp.json` if vihpluh downloaded yt-dlp ([§8.4](#84-links-streams-and-web-pages)) | `%LOCALAPPDATA%\vihpluh\data\` | `~/.local/share/vihpluh/` (`$XDG_DATA_HOME`) |
+| Cache: `thumbs/`, `waveforms/`, `cues/`, `yt-dlp/` | `%LOCALAPPDATA%\vihpluh\cache\` | `~/.cache/vihpluh/` (`$XDG_CACHE_HOME`) |
 | Logs: `vihpluh.log` (rotated, 5 × 2 MB) | `%LOCALAPPDATA%\vihpluh\logs\` | `~/.local/state/vihpluh/` (`$XDG_STATE_HOME`) |
 | Screenshots (when `general.screenshot_dir` is empty) | `Pictures\vihpluh\` | `~/Pictures/vihpluh/` |
 
@@ -76,14 +76,29 @@ The layout under the root is always:
 ```
 <root>/
 ├── config/       config.toml, keybinds.toml, eq-presets.toml, presets/, playlists/, shaders/
-├── data/         vihpluh.db, session.json, window.json (and the WebView2 profile on Windows)
-├── cache/        thumbs/, waveforms/, cues/
+├── data/         vihpluh.db, session.json, window.json, updates.json, yt-dlp.json, helpers/
+│                 (and the WebView2 profile on Windows)
+├── cache/        thumbs/, waveforms/, cues/, yt-dlp/
 ├── logs/         vihpluh.log
 └── screenshots/  used when general.screenshot_dir is empty
 ```
 
 In these modes, empty screenshot settings write to `<root>/screenshots`, never to your Pictures
 folder, so a portable copy leaves nothing behind on the machine.
+
+### 1.5 Updates
+
+vihpluh never updates itself. To see whether a newer version exists, choose **Check for updates** in the
+☰ menu or in Settings → General; if there is one, **Open download page** takes you to it.
+
+To have it look once a day, switch on **Check for updates daily** in Settings → General
+(`general.check_updates`, off by default). You are told about each new version once, while nothing is
+playing and vihpluh is in front. If vihpluh downloaded yt-dlp for you ([§8.4](#84-links-streams-and-web-pages)),
+new versions of that are announced too. If GitHub cannot be reached, the daily check says nothing and tries
+again later. What the check sends is described in [SECURITY.md](../SECURITY.md#network).
+
+To update, run the new installer over the old version: settings, library, and history stay. With the
+portable zip, unzip the new version and move your `data` folder into it.
 
 ---
 
@@ -100,7 +115,7 @@ vihpluh [OPTIONS] [FILES_OR_URLS]...
 - An **`.m3u` / `.m3u8` file** expands to the entries it lists. Relative entries are resolved
   against the playlist's folder.
 - A **URL** (`https://…`, `rtsp://…`, and anything else mpv/FFmpeg understands) is played as a
-  stream. With yt-dlp installed, web page links work too (`network.use_ytdlp`).
+  stream. Web page links such as YouTube's work through yt-dlp ([§8.4](#84-links-streams-and-web-pages)).
 - Relative paths are made absolute before they are handed to an already-running window.
 
 | Option | Effect |
@@ -149,7 +164,7 @@ vihpluh --home "E:/vihpluh-test" --no-session --log-level debug
 | How | Result |
 |---|---|
 | `Ctrl+O` / `Ctrl+Shift+O` | Open a file / a folder. |
-| `Ctrl+N` | Open a URL (any stream mpv understands; page links with yt-dlp). |
+| `Ctrl+N` | Open a URL: a stream, or a web page with a video ([§8.4](#84-links-streams-and-web-pages)). |
 | `Ctrl+V` | Play the path or URL on the clipboard. |
 | Drag files onto the **video** | Replaces what is playing ("Drop to play"). |
 | Drag files onto the **queue panel** | Inserts them at the line under the pointer ("Drop to add to the queue"). |
@@ -573,8 +588,34 @@ or `#EXTGRP` sets the group. Channels appear in the queue, the top bar, and the 
 under the name the list gives them. Channel logos are not downloaded (`network.load_remote_artwork`
 is off by default, and logos are not displayed in this version).
 
-`Ctrl+N` (Open URL) plays any single address. Streams buffer `network.cache_secs` ahead and reconnect
-when dropped (`network.auto_reconnect`). `network.hls_bitrate` picks the quality of adaptive streams.
+### 8.4 Links: streams and web pages
+
+`Ctrl+N` (Open URL) plays any single address. There are two kinds:
+
+- **Direct streams and files** (`….m3u8`, `….mpd`, `….mp4`, internet radio, `rtsp://…`) play by
+  themselves. They buffer `network.cache_secs` ahead and reconnect when dropped
+  (`network.auto_reconnect`). `network.hls_bitrate` picks the quality of adaptive streams.
+- **Web pages with a video**, such as YouTube, need [yt-dlp](https://github.com/yt-dlp/yt-dlp), a separate
+  free program that finds the video in the page. `network.ytdlp_format` sets the quality it picks.
+
+**Getting yt-dlp.** On Windows, open the link: vihpluh says that yt-dlp is missing and offers **Download
+yt-dlp**. That is about 70 MB: yt-dlp, and [Deno](https://deno.com), which runs the scripts YouTube asks it
+to solve. Both come from the projects' own GitHub releases and are used only if their checksums match. The
+link then opens by itself. On Fedora, `sudo dnf install yt-dlp`.
+
+A yt-dlp you installed yourself (winget, Scoop, pip, a package manager) is used as it is, as long as it is
+on `PATH`. It is looked for each time a link is opened, so vihpluh need not be restarted.
+
+**Keeping it up to date.** Sites change, and an old yt-dlp stops finding their videos. Settings → Network
+shows the version in use. **Update yt-dlp** renews the copy vihpluh downloaded and **Remove** deletes it;
+with "Check for updates daily" on ([§1.5](#15-updates)) you hear about new versions of it. A yt-dlp from
+elsewhere is updated by whatever installed it.
+
+**Lists.** A page that lists several videos, such as a YouTube playlist, fills the queue with them. A video
+address that also names a playlist (`watch?v=…&list=…`) opens only the video.
+
+While a link opens you see "Opening link…", with a **Cancel** button. If it cannot be played, the start
+screen says why.
 
 ---
 
@@ -689,5 +730,6 @@ when learning a keymap.
 | HEVC shows no picture (Fedora) | Follow the RPM Fusion codec steps in the README, then `scripts/check-deps.sh --runtime`. |
 | Blank or garbled interface (Linux, NVIDIA) | `performance.webkit_dmabuf = "off"`, or `video.linux_force_xwayland = true`. |
 | Subtitle characters look garbled | Set `subtitles.encoding` to the file's code page. |
+| A YouTube or other page link will not play | The message says why. "Needs yt-dlp": press **Download yt-dlp** ([§8.4](#84-links-streams-and-web-pages)). If such links used to play, press **Update yt-dlp** in Settings → Network. Some videos need a signed-in account, which vihpluh has no setting for. |
 | A stream will not play | Check `network.user_agent` / `network.proxy`. Some lists need the per-channel `#EXTVLCOPT` lines. |
 | Something else | Run with `--log-level debug` and read `vihpluh.log` (paths in [§1.3](#13-where-vihpluh-keeps-its-files)). When reporting a bug, include the log and what `I` shows. |

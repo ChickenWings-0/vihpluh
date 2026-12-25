@@ -2,11 +2,14 @@
 //! thumbnailer and a PCM decoder for waveforms. They never touch the primary handle or any
 //! window; `media::thumbs` and `media::waveform` schedule them, cache, and encode.
 
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use super::mpv::{EndReason, Event, Mpv, MpvError, MpvResult, SwRender};
 use super::options::OPTIONAL_SCRIPT_SWITCHES;
+use crate::config::schema::Network;
+use crate::error::{AppError, AppResult};
 
 /// Options every headless handle shares: no config, scripts, terminal, or network lookups.
 const QUIET: &[(&str, &str)] = &[
@@ -194,23 +197,80 @@ impl DurationProbe {
     }
 }
 
-/// Downloads a URL to a file through mpv's own network stack (`stream-dump`), so stream
-/// lists need no HTTP client of their own and follow the same proxy and user-agent settings
-/// as playback. `options` are extra mpv options (`user-agent`, `http-proxy`, …).
-pub fn fetch_url(
+/// Downloads a URL with the user's network settings and returns its bytes. They pass through
+/// the file `scratch`, which is removed again. `agent` is sent when `network.user_agent` is
+/// empty; without it, mpv's own is.
+pub fn fetch_bytes(
     url: &str,
-    dest: &std::path::Path,
+    scratch: &Path,
+    network: &Network,
+    agent: Option<&str>,
+) -> AppResult<Vec<u8>> {
+    // A limit on the whole transfer: what was meant to be a list may be an endless stream.
+    let limit = Duration::from_secs(u64::from(network.timeout_s) + 30);
+    let started = Instant::now();
+    let fetched =
+        fetch_url(url, scratch, &request(network, agent), &mut |_| started.elapsed() < limit);
+    let bytes = fetched.map_err(AppError::from).and_then(|()| Ok(std::fs::read(scratch)?));
+    let _ = std::fs::remove_file(scratch);
+    bytes
+}
+
+/// Downloads a large file to `dest` the same way. `watch` hears how many bytes have arrived,
+/// several times a second, and ends the download by returning false. A connection that has
+/// gone quiet is given up; one that is only slow is not.
+pub fn download(
+    url: &str,
+    dest: &Path,
+    network: &Network,
+    agent: Option<&str>,
+    watch: &mut dyn FnMut(u64) -> bool,
+) -> AppResult<()> {
+    let patience = Duration::from_secs(u64::from(network.timeout_s) + 30);
+    let mut last = (0, Instant::now());
+    let fetched = fetch_url(url, dest, &request(network, agent), &mut |arrived| {
+        if arrived != last.0 {
+            last = (arrived, Instant::now());
+        }
+        last.1.elapsed() < patience && watch(arrived)
+    });
+    Ok(fetched?)
+}
+
+/// The mpv options that carry the user's network settings.
+fn request(network: &Network, agent: Option<&str>) -> Vec<(String, String)> {
+    let mut options = vec![("network-timeout".to_string(), network.timeout_s.to_string())];
+    let configured = Some(network.user_agent.as_str()).filter(|a| !a.is_empty());
+    if let Some(agent) = configured.or(agent) {
+        options.push(("user-agent".to_string(), agent.to_string()));
+    }
+    if !network.proxy.is_empty() {
+        options.push(("http-proxy".to_string(), network.proxy.clone()));
+    }
+    options
+}
+
+/// Downloads a URL to a file through mpv's own network stack (`stream-dump`), so vihpluh
+/// needs no HTTP client of its own and downloads follow the same proxy and user-agent
+/// settings as playback. `options` are extra mpv options (`user-agent`, `http-proxy`, …).
+/// `go_on` is told the size of the file so far; when it returns false, the download ends.
+fn fetch_url(
+    url: &str,
+    dest: &Path,
     options: &[(String, String)],
-    limit: Duration,
+    go_on: &mut dyn FnMut(u64) -> bool,
 ) -> MpvResult<()> {
+    if let Some(dir) = dest.parent() {
+        std::fs::create_dir_all(dir)
+            .map_err(|err| MpvError::Api { code: -1, message: err.to_string() })?;
+    }
     let dest_text = dest.display().to_string();
     let mut all: Vec<(&str, &str)> =
         vec![("vo", "null"), ("ao", "null"), ("stream-dump", &dest_text), ("cache", "no")];
     all.extend(options.iter().map(|(name, value)| (name.as_str(), value.as_str())));
     let mpv = handle(&all)?;
     mpv.command(&["loadfile", url])?;
-    let deadline = Instant::now() + limit;
-    while Instant::now() < deadline {
+    while go_on(std::fs::metadata(dest).map_or(0, |file| file.len())) {
         match mpv.wait_event(0.1) {
             Event::EndFile { reason: EndReason::Error, error } => {
                 return Err(MpvError::Api {
@@ -240,13 +300,34 @@ mod tests {
         let source = dir.join("list.m3u");
         std::fs::write(&source, "#EXTM3U\n#EXTINF:-1,One\nhttp://example.com/1\n").unwrap();
         let dest = dir.join("copy.m3u");
-        fetch_url(&source.display().to_string(), &dest, &[], Duration::from_secs(10)).unwrap();
+        let started = Instant::now();
+        let mut soon = |_: u64| started.elapsed() < Duration::from_secs(10);
+        fetch_url(&source.display().to_string(), &dest, &[], &mut soon).unwrap();
         assert_eq!(
             std::fs::read_to_string(&dest).unwrap(),
             "#EXTM3U\n#EXTINF:-1,One\nhttp://example.com/1\n"
         );
         let missing = dir.join("nope.m3u").display().to_string();
-        assert!(fetch_url(&missing, &dest, &[], Duration::from_secs(10)).is_err());
+        assert!(fetch_url(&missing, &dest, &[], &mut soon).is_err());
+
+        // The same as bytes, leaving nothing behind whether it worked or not.
+        let network = crate::config::defaults().network;
+        let scratch = dir.join("new-folder").join("scratch");
+        let bytes = fetch_bytes(&source.display().to_string(), &scratch, &network, Some("vihpluh"));
+        assert!(bytes.unwrap().starts_with(b"#EXTM3U"));
+        assert!(fetch_bytes(&missing, &scratch, &network, None).is_err());
+        assert!(!scratch.exists());
+
+        // A large download goes the same way, and stops when it is told to.
+        let mut heard = 0;
+        let path = source.display().to_string();
+        download(&path, &dest, &network, None, &mut |_| {
+            heard += 1;
+            true
+        })
+        .unwrap();
+        assert!(heard > 0);
+        assert!(download(&path, &dest, &network, None, &mut |_| false).is_err());
         let _ = std::fs::remove_dir_all(&dir);
     }
 

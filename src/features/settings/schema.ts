@@ -179,6 +179,13 @@ export const SETTINGS: Record<SettingPath, SettingDef> = {
     ]),
     keywords: ["logging", "debug", "troubleshoot"],
   },
+  "general.check_updates": {
+    label: "Check for updates daily",
+    tooltip:
+      "Asks GitHub for the latest version number once a day and tells you when it is newer. Covers yt-dlp too if vihpluh downloaded it. Nothing is downloaded or installed.",
+    control: toggle,
+    keywords: ["update", "upgrade", "new version", "release", "automatic"],
+  },
 
   // ── Interface (§5.2) ───────────────────────────────────────────────────────
   "interface.theme": {
@@ -873,7 +880,7 @@ export const SETTINGS: Record<SettingPath, SettingDef> = {
   "network.use_ytdlp": {
     label: "Play web page links with yt-dlp",
     tooltip:
-      "Needs yt-dlp installed. Lets you paste video page addresses, not just direct streams.",
+      "Lets you open video page addresses such as YouTube's, not just direct streams. yt-dlp finds the video in the page.",
     control: toggle,
     keywords: ["youtube", "ytdl", "url", "website"],
   },

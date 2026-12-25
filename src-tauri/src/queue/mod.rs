@@ -335,6 +335,31 @@ impl Queue {
         decision
     }
 
+    /// The current item turned out to be a list: its entries take its place and the first of
+    /// them is current. Returns that one.
+    pub fn expand_current(&mut self, items: Vec<NewItem>) -> Option<QueueItem> {
+        let old = self.current.clone()?;
+        let at = self.index_of(&old)?;
+        let new: Vec<QueueItem> = items.into_iter().map(|n| self.make_item(n)).collect();
+        let mut ids: Vec<String> = new.iter().map(|i| i.id.clone()).collect();
+        let first = ids.first()?.clone();
+        self.items.splice(at..=at, new);
+        if let Some(order) = &mut self.order {
+            // As with items that are added: the rest go to the end, in random positions.
+            for slot in order.iter_mut().filter(|id| **id == old) {
+                slot.clone_from(&first);
+            }
+            for i in (2..ids.len()).rev() {
+                let j = 1 + self.rng.below(i);
+                ids.swap(i, j);
+            }
+            order.extend(ids.into_iter().skip(1));
+        }
+        let current = self.set_current(&first);
+        self.changed();
+        current
+    }
+
     /// Inserts items at `at` (end when `None`). Never interrupts; if nothing is current, the
     /// first new item becomes current and is loaded. Returns the new ids and the decision.
     pub fn add(&mut self, items: Vec<NewItem>, at: Option<usize>) -> (Vec<String>, Decision) {
@@ -674,6 +699,42 @@ mod tests {
             Decision::Load(item) => item.source.clone(),
             other => format!("{other:?}"),
         }
+    }
+
+    #[test]
+    fn a_link_that_is_a_list_becomes_its_entries() {
+        let list = |queue: &Queue| {
+            queue.items().iter().map(|i| i.title.clone()).collect::<Vec<_>>().join(" ")
+        };
+        let entries = || {
+            ["one", "two", "three"]
+                .map(|n| NewItem {
+                    title: Some(n.into()),
+                    ..NewItem::user(format!("https://x.example/{n}"))
+                })
+                .to_vec()
+        };
+        let mut queue = Queue::new(7);
+        assert_eq!(queue.expand_current(entries()), None, "nothing is current");
+        queue.replace(["a", "https://x.example/list", "b"].map(NewItem::user).to_vec(), 1);
+        let first = queue.expand_current(entries()).unwrap();
+        assert_eq!(first.title, "one");
+        assert_eq!(queue.current().map(|i| i.id.clone()), Some(first.id));
+        assert_eq!(list(&queue), "a one two three b");
+        assert!(matches!(queue.go_next(), Decision::Load(item) if item.title == "two"));
+
+        // Shuffled: every entry gets its turn once, the first one now.
+        let mut queue = Queue::new(7);
+        queue.replace(["https://x.example/list", "b"].map(NewItem::user).to_vec(), 0);
+        queue.set_shuffle(true);
+        queue.expand_current(entries()).unwrap();
+        let mut played = vec![queue.current().unwrap().title.clone()];
+        while let Decision::Load(item) = queue.go_next() {
+            played.push(item.title);
+        }
+        assert_eq!(played[0], "one");
+        played.sort();
+        assert_eq!(played, ["b", "one", "three", "two"]);
     }
 
     #[test]

@@ -5,12 +5,14 @@ describes what it does and does not do with your data and the network, and how t
 
 ## Supported versions
 
-Only the latest release (currently `0.1.0`) and `main` receive fixes.
+Only the latest release and `main` receive fixes.
 
 ## Privacy model
 
-- **No telemetry, no analytics, no crash reporting, no auto-updater, no update checks.** vihpluh never
-  phones home. Updating means installing a newer release yourself.
+- **No telemetry, no analytics, no crash reporting, no auto-updater.** vihpluh can tell you that a newer
+  version exists, but only if you ask it to (see [Network](#network)), and it never downloads or installs
+  one. Updating means installing a newer release yourself. The only thing vihpluh can download is yt-dlp,
+  and only when you press the button for it.
 - **Local-only storage.** Settings, presets, playlists, the library database, history, bookmarks,
   thumbnails, waveforms, and logs are files on your own disk, in the OS config, data, and cache folders,
   or under one folder in portable mode (see the [User Guide §1.3](docs/USER_GUIDE.md#13-where-vihpluh-keeps-its-files)).
@@ -26,11 +28,14 @@ vihpluh itself connects out only when you ask it to:
 |---|---|
 | A stream you open | Open URL, a stream-list channel, a URL argument, or a URL in a playlist. |
 | A stream list | When you add an `.m3u` from an address, or press Refresh on it. Nothing refreshes by itself. |
-| yt-dlp | Only for web page links, only if yt-dlp is installed and `network.use_ytdlp` is on. yt-dlp runs as its own program. |
+| The update check | When you press "Check for updates", and once a day if you switch on `general.check_updates` (off by default). It asks GitHub's public API which release is the latest and reads the version number from the answer. The request names the app, not your version, and carries nothing about you or your files; GitHub sees your IP address, as any website does. If vihpluh downloaded a yt-dlp of its own, the daily check asks about yt-dlp's latest release in the same way. |
+| yt-dlp at work | Only for `http(s)` links mpv cannot play by itself (YouTube and Twitch links go to it at once), only if yt-dlp is there and `network.use_ytdlp` is on. It runs as its own program and connects to the site in the link, through your `network.proxy`. |
+| Downloading yt-dlp | Only when you press "Download yt-dlp" or "Update yt-dlp" (Windows). vihpluh asks GitHub's public API for the latest releases of yt-dlp and of Deno, and downloads those two files from the projects' own release pages. |
 | Channel logos | Never in this version (`network.load_remote_artwork` is off by default, and logos are not displayed). |
 
-Requests for streams and lists go through mpv's network stack with your `network.user_agent` and
-`network.proxy`. vihpluh contains no HTTP client of its own.
+Requests for streams, lists, the update check, and the yt-dlp download go through mpv's network stack with your
+`network.user_agent` and `network.proxy`. vihpluh contains no HTTP client of its own. The download page an
+update notice opens is a fixed address, never one taken from an answer.
 
 **The system webview.** The interface runs in the OS webview (WebView2 on Windows, WebKitGTK on Linux).
 vihpluh starts WebView2 with background networking, component updates, reliability reports, and pings
@@ -54,8 +59,14 @@ had none. This belongs to the runtime, not vihpluh, and is listed among the know
 
 - **Narrow IPC surface.** The interface reaches the core only through vihpluh's own typed commands. No
   shell, file-system, or HTTP plugin is enabled, and only the main window has capabilities.
+- **Downloaded programs are checked.** yt-dlp and Deno come from fixed addresses on GitHub, over HTTPS. A
+  file is used only if its size and SHA-256 match what GitHub publishes for it; otherwise it is deleted.
+  Both are unpacked into vihpluh's own data folder, are never added to `PATH`, and Settings → Network
+  removes them again. Their caches stay in vihpluh's cache folder, and Deno's own update check is switched
+  off. They run with your own privileges, as they would from a command line.
 - **mpv scripts are off.** mpv's Lua/JavaScript scripts are not loaded (its built-in ones are switched
-  off one by one), so media files and playlists cannot run code. Your own `mpv.conf` is read only with
+  off one by one), so media files and playlists cannot run code. The one exception is mpv's built-in
+  yt-dlp script, which starts when you first open a web link. Your own `mpv.conf` is read only with
   `mpv.load_user_config = true`, and `input.conf` never.
 - **Power-user escape hatches are local.** `[mpv.options]` in `config.toml` and `mpv.command` custom
   bindings in `keybinds.toml` pass values to mpv unvalidated, with your own privileges. They come only

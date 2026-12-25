@@ -60,6 +60,72 @@ pub fn single_instance_window_exists(identifier: &str) -> bool {
     unsafe { FindWindowW(&class, &title) }.is_ok_and(|h| !h.0.is_null())
 }
 
+/// See `platform::refresh_path`.
+pub fn refresh_path() {
+    use windows::Win32::System::Registry::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE};
+    use windows::core::w;
+
+    let current = std::env::var_os("PATH").unwrap_or_default();
+    let mut folders: Vec<std::path::PathBuf> = std::env::split_paths(&current).collect();
+    let known = folders.len();
+    let machine = w!("SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment");
+    for (root, key) in [(HKEY_LOCAL_MACHINE, machine), (HKEY_CURRENT_USER, w!("Environment"))] {
+        let Some(path) = registry_text(root, key, w!("Path")) else { continue };
+        for folder in std::env::split_paths(&path) {
+            if !folder.as_os_str().is_empty() && !folders.contains(&folder) {
+                folders.push(folder);
+            }
+        }
+    }
+    if folders.len() == known {
+        return;
+    }
+    if let Ok(path) = std::env::join_paths(folders) {
+        // SAFETY: on Windows changing the environment is safe while other threads run (the
+        // system guards it); the restriction is about the C libraries of other systems.
+        unsafe { std::env::set_var("PATH", path) };
+    }
+}
+
+/// Sets an environment variable for the programs this one starts, unless it is set already.
+pub fn set_env_default(name: &str, value: &std::ffi::OsStr) {
+    if std::env::var_os(name).is_none() {
+        // SAFETY: on Windows changing the environment is safe while other threads run.
+        unsafe { std::env::set_var(name, value) };
+    }
+}
+
+/// A text value from the registry, with `%NAMES%` in it filled in.
+fn registry_text(
+    root: windows::Win32::System::Registry::HKEY,
+    key: windows::core::PCWSTR,
+    name: windows::core::PCWSTR,
+) -> Option<String> {
+    use windows::Win32::System::Registry::{RRF_RT_REG_SZ, RegGetValueW};
+
+    let mut bytes = 0u32;
+    // SAFETY: `key` and `name` are NUL-terminated; without a buffer only the size is written.
+    let asked =
+        unsafe { RegGetValueW(root, key, name, RRF_RT_REG_SZ, None, None, Some(&raw mut bytes)) };
+    asked.ok().ok()?;
+    let mut text = vec![0u16; (bytes as usize).div_ceil(2)];
+    // SAFETY: the buffer holds `bytes` bytes, as the call above asked for.
+    let read = unsafe {
+        RegGetValueW(
+            root,
+            key,
+            name,
+            RRF_RT_REG_SZ,
+            None,
+            Some(text.as_mut_ptr().cast()),
+            Some(&raw mut bytes),
+        )
+    };
+    read.ok().ok()?;
+    let end = text.iter().position(|&c| c == 0).unwrap_or(text.len());
+    Some(String::from_utf16_lossy(&text[..end]))
+}
+
 /// The server end of an inbound, byte-mode named pipe (waveform PCM, see `platform::pipe`).
 pub struct NamedPipe {
     handle: HANDLE,

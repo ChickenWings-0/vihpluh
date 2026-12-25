@@ -5,6 +5,7 @@ import type { Chapter } from "./Chapter";
 import type { Direction } from "./Direction";
 import type { EqState } from "./EqState";
 import type { MediaInfo } from "./MediaInfo";
+import type { OsdAction } from "./OsdAction";
 import type { SelectedTracks } from "./SelectedTracks";
 import type { SleepTimer } from "./SleepTimer";
 import type { Status } from "./Status";
@@ -20,4 +21,8 @@ hwdec: string, appliedPresets: Array<string>, presetDirty: boolean,
 /**
  * The last load error, shown while `status` is `error`.
  */
-error: string | null, };
+error: string | null, 
+/**
+ * What would help with `error`, offered as a button beside it.
+ */
+errorAction: OsdAction | null, };

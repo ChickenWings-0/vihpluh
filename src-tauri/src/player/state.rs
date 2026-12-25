@@ -7,8 +7,8 @@ use crate::cli::is_url;
 use crate::config::Config;
 use crate::config::schema::SubBackground;
 use crate::ipc::dto::{
-    AbLoop, Direction, EqState, MediaInfo, MediaKind, PlayerState, SelectedTracks, SeriesInfo,
-    Status, SubStyle, TrackKind, VideoAdjust,
+    AbLoop, Direction, EqState, MediaInfo, MediaKind, OsdAction, PlayerState, SelectedTracks,
+    SeriesInfo, Status, SubStyle, TrackKind, VideoAdjust,
 };
 use crate::player::mpv::{EndReason, Event, Node};
 use crate::player::tracks;
@@ -161,6 +161,7 @@ impl Mirror {
             applied_presets: Vec::new(),
             preset_dirty: false,
             error: None,
+            error_action: None,
         };
         Self {
             state,
@@ -187,8 +188,19 @@ impl Mirror {
         self.inputs.loading = true;
         self.inputs.error = false;
         self.inputs.hold = false;
-        self.state.error = None;
+        self.forget_error();
         self.refresh_status()
+    }
+
+    fn forget_error(&mut self) {
+        self.state.error = None;
+        self.state.error_action = None;
+    }
+
+    /// Better words for the failure that was just reported, and what would help.
+    pub fn explain_error(&mut self, text: String, action: Option<OsdAction>) {
+        self.state.error = Some(text);
+        self.state.error_action = action;
     }
 
     /// The core is about to open `source`; its media key fills `media.key` once mpv reports
@@ -208,7 +220,7 @@ impl Mirror {
     pub fn fail(&mut self, message: &str) -> Effects {
         self.inputs.loading = false;
         self.inputs.error = true;
-        self.state.error = Some(message.to_string());
+        self.explain_error(message.to_string(), None);
         let mut effects = self.refresh_status();
         effects.state = true;
         effects.failed = Some(message.to_string());
@@ -219,7 +231,7 @@ impl Mirror {
     pub fn clear_error(&mut self) -> Effects {
         self.inputs.error = false;
         self.inputs.loading = false;
-        self.state.error = None;
+        self.forget_error();
         self.refresh_status()
     }
 
@@ -229,7 +241,7 @@ impl Mirror {
                 self.inputs.loading = true;
                 self.inputs.error = false;
                 self.inputs.hold = false;
-                self.state.error = None;
+                self.forget_error();
                 self.refresh_status()
             }
             Event::FileLoaded => {
@@ -247,7 +259,7 @@ impl Mirror {
                     let message =
                         error.clone().unwrap_or_else(|| "the file could not be played".into());
                     self.inputs.error = true;
-                    self.state.error = Some(message.clone());
+                    self.explain_error(message.clone(), None);
                     effects.failed = Some(message);
                     effects.state = true;
                 }

@@ -30,7 +30,7 @@ import { reportError } from "@/stores/osd";
 import { usePresetStore } from "@/stores/presets";
 import { useUiStore } from "@/stores/ui";
 import { SettingControl } from "./controls";
-import { CacheRow, LibraryFolders } from "./extras";
+import { CacheRow, LibraryFolders, UpdatesRow, YtdlpRow } from "./extras";
 import { HotkeyEditor } from "./HotkeyEditor";
 import { PresetsManager } from "./PresetsManager";
 import {
@@ -208,7 +208,9 @@ function CategoryPage({ category, settings }: { category: Category; settings: Se
           <ChevronRight size={16} strokeWidth={1.5} className="text-fg-2" aria-hidden />
         </button>
       )}
+      {category === "general" && <UpdatesRow />}
       {category === "library" && <LibraryFolders />}
+      {category === "network" && <YtdlpRow />}
       {category === "performance" && <CacheRow />}
       <ResetPage settings={settings} />
       {category === "controls" && (

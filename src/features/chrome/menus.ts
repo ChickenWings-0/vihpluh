@@ -172,6 +172,7 @@ export function appMenuEntries(): MenuEntry[] {
     },
     action("ui.open_settings"),
     action("ui.show_shortcuts"),
+    action("app.check_updates"),
     separator,
     action("app.quit"),
   ];

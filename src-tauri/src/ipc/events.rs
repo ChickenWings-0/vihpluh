@@ -24,5 +24,7 @@ pub const BOOKMARKS_CHANGED: &str = "bookmarks://changed";
 pub const PRESETS_CHANGED: &str = "presets://changed";
 /// `ScanProgress` — a library folder is being scanned (4 Hz, and once when done).
 pub const LIBRARY_SCAN: &str = "library://scan";
+/// `YtdlpProgress` — while vihpluh downloads yt-dlp.
+pub const YTDLP_PROGRESS: &str = "ytdlp://progress";
 /// `DebugStats` — development overlay only.
 pub const DEBUG_STATS: &str = "debug://stats";

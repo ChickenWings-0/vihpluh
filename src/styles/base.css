@@ -81,6 +81,18 @@
       transform: scaleY(1);
     }
   }
+
+  /* Progress of unknown length: a third of the bar crosses it. */
+  --animate-waiting: vihpluh-waiting 1400ms ease-in-out infinite;
+
+  @keyframes vihpluh-waiting {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(300%);
+    }
+  }
 }
 
 @layer base {
@@ -159,6 +171,11 @@
 
   :root[data-reduce-motion="true"] .animate-level {
     animation: none;
+  }
+
+  /* Standing still it would look like progress that stopped; the words say enough. */
+  :root[data-reduce-motion="true"] .waiting-bar {
+    display: none;
   }
 }
 

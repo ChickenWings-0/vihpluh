@@ -62,7 +62,24 @@ function ToastRow({ toast }: { toast: Toast }) {
       className="pointer-events-auto flex w-80 items-start gap-2 rounded-surface border border-line-strong bg-raised p-2 text-base text-fg shadow-float"
     >
       <Icon size={16} strokeWidth={1.5} className={`mt-0.5 shrink-0 ${className}`} aria-hidden />
-      <span className="selectable min-w-0 flex-1 break-words">{toast.text}</span>
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <span className="selectable break-words">{toast.text}</span>
+        {toast.progress !== undefined && (
+          <div
+            role="progressbar"
+            aria-label={toast.text}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(toast.progress * 100)}
+            className="mb-0.5 h-1 overflow-hidden rounded-track bg-track"
+          >
+            <div
+              className="h-full bg-accent"
+              style={{ width: `${Math.min(1, toast.progress) * 100}%` }}
+            />
+          </div>
+        )}
+      </div>
       {toast.action && (
         <button
           type="button"

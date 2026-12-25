@@ -17,6 +17,7 @@ import { useKeyboard } from "./features/chrome/useKeyboard";
 import { DebugOverlay } from "./features/debug/DebugOverlay";
 import { Dock } from "./features/dock/Dock";
 import { IdleScreen } from "./features/idle/IdleScreen";
+import { OpeningLink } from "./features/idle/OpeningLink";
 import { LibraryDrawer, LibraryScrim } from "./features/library/LibraryDrawer";
 import { PromptDialog } from "./features/library/PromptDialog";
 import { CommandPalette } from "./features/overlays/CommandPalette";
@@ -64,6 +65,7 @@ export function App() {
       >
         <InteractionLayer />
         <IdleScreen />
+        <OpeningLink />
         {import.meta.env.DEV && !zen && !pip && <DebugOverlay info={info} />}
         <OsdFlash />
         {pip ? <PipChrome /> : <Chrome />}

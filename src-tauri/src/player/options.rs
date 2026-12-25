@@ -20,11 +20,12 @@ fn push(list: &mut OptionList, name: &str, value: impl Into<String>) {
 }
 
 /// Options that make mpv a silent engine: vihpluh draws all UI and owns all input.
-pub fn fixed(config: &Config, ytdlp_available: bool) -> OptionList {
+pub fn fixed(config: &Config) -> OptionList {
     let mut o = OptionList::new();
     push(&mut o, "config", yes_no(config.mpv.load_user_config));
     push(&mut o, "load-scripts", "no");
-    push(&mut o, "ytdl", yes_no(ytdlp_available && config.network.use_ytdlp));
+    // Started when the first link needs it (player/links.rs).
+    push(&mut o, "ytdl", "no");
     push(&mut o, "osc", "no");
     push(&mut o, "osd-level", "0");
     push(&mut o, "osd-bar", "no");
@@ -278,13 +279,12 @@ pub fn live(config: &Config, screenshot_dir: &str) -> OptionList {
 /// The complete, ordered option list for the primary handle.
 pub fn build(
     config: &Config,
-    ytdlp_available: bool,
     surface: Vec<(&'static str, String)>,
     hwdec: String,
     screenshot_dir: &str,
     cli: &[(String, String)],
 ) -> OptionList {
-    let mut o = fixed(config, ytdlp_available);
+    let mut o = fixed(config);
     o.extend(from_config(config, screenshot_dir));
     o.extend(surface.into_iter().map(|(name, value)| (name.to_string(), value)));
     push(&mut o, "hwdec", hwdec);
@@ -308,7 +308,6 @@ mod tests {
     fn defaults_produce_the_documented_values() {
         let o = build(
             &config::defaults(),
-            false,
             vec![("vo", "gpu-next".into())],
             "d3d11va".into(),
             "C:/Pictures/vihpluh",
@@ -339,12 +338,11 @@ mod tests {
         );
         assert_eq!(loaded.warnings, vec![]);
         let cli = vec![("scale".to_string(), "bilinear".to_string())];
-        let o = build(&loaded.config, true, vec![], "d3d11va".into(), "", &cli);
+        let o = build(&loaded.config, vec![], "d3d11va".into(), "", &cli);
         assert_eq!(value(&o, "video-sync"), Some("display-resample"), "interpolation implies it");
         assert_eq!(value(&o, "hwdec"), Some("no"), "[mpv.options] beats the computed chain");
         assert_eq!(value(&o, "deband"), Some("yes"), "booleans become yes/no");
         assert_eq!(value(&o, "scale"), Some("bilinear"), "--mpv-opt beats [mpv.options]");
-        assert_eq!(value(&o, "ytdl"), Some("yes"));
     }
 
     #[test]
@@ -406,8 +404,7 @@ mod tests {
 
         for config in variants {
             let mpv = Mpv::create().unwrap();
-            let options =
-                build(&config, true, vec![("vo", "null".into())], "no".into(), "shots", &[]);
+            let options = build(&config, vec![("vo", "null".into())], "no".into(), "shots", &[]);
             for (name, value) in options {
                 // A window must not appear during tests.
                 if name == "force-window" {

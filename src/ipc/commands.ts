@@ -39,10 +39,12 @@ import type { SubStylePatch } from "./bindings/SubStylePatch";
 import type { TrackSlot } from "./bindings/TrackSlot";
 import type { UiPatch } from "./bindings/UiPatch";
 import type { UiState } from "./bindings/UiState";
+import type { UpdateStatus } from "./bindings/UpdateStatus";
 import type { VideoPatch } from "./bindings/VideoPatch";
 import type { WaveformRequestResult } from "./bindings/WaveformRequestResult";
 import type { WindowMode } from "./bindings/WindowMode";
 import type { WindowState } from "./bindings/WindowState";
+import type { YtdlpStatus } from "./bindings/YtdlpStatus";
 import { invoke, type ResizeEdge } from "./transport";
 
 // ── app ──────────────────────────────────────────────────────────────────────
@@ -225,6 +227,22 @@ export const playerSetSleepTimer = (req: SleepRequest) =>
 /** The stream inspector sends `player://inspector` at 2 Hz only while subscribed. */
 export const inspectorSubscribe = (enabled: boolean) =>
   invoke<void>("inspector_subscribe", { enabled });
+
+// ── updates ──────────────────────────────────────────────────────────────────
+/** What the last check said; no network. */
+export const updatesStatus = () => invoke<UpdateStatus>("updates_status");
+/** Asks GitHub for the latest version number. */
+export const updatesCheck = () => invoke<UpdateStatus>("updates_check");
+/** Opens the download page in the default browser. */
+export const updatesOpenPage = () => invoke<void>("updates_open_page");
+
+// ── yt-dlp ───────────────────────────────────────────────────────────────────
+
+export const ytdlpStatus = () => invoke<YtdlpStatus>("ytdlp_status");
+/** Downloads or updates yt-dlp, then retries a link that failed without it. Null: cancelled. */
+export const ytdlpInstall = () => invoke<YtdlpStatus | null>("ytdlp_install");
+export const ytdlpCancel = () => invoke<void>("ytdlp_cancel");
+export const ytdlpRemove = () => invoke<YtdlpStatus>("ytdlp_remove");
 
 // ── keybinds ─────────────────────────────────────────────────────────────────
 export const keybindsGet = () => invoke<ResolvedKeymap>("keybinds_get");

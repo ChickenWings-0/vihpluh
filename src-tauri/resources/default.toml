@@ -12,6 +12,7 @@ screenshot_dir = ""
 screenshot_format = "png"
 screenshot_template = "%F-%wH.%wM.%wS"
 log_level = "warn"
+check_updates = false
 
 [interface]
 theme = "dark"

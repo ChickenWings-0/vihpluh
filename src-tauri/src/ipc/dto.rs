@@ -97,6 +97,8 @@ pub struct PlayerState {
     pub preset_dirty: bool,
     /// The last load error, shown while `status` is `error`.
     pub error: Option<String>,
+    /// What would help with `error`, offered as a button beside it.
+    pub error_action: Option<OsdAction>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]

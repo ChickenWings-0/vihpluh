@@ -158,7 +158,8 @@ Break none of these. Reviews check them first.
 8. **Never block the UI thread or the mpv event thread.** Disk, database, hashing, scanning,
    thumbnailing, and waveform decoding run on worker threads.
 9. **No telemetry, analytics, auto-update, or remote fonts and scripts.** The webview loads only bundled
-   assets. Outbound network traffic happens only for user-opened streams.
+   assets. Outbound network traffic happens only for user-opened streams and for the update check, which
+   runs when the user asks for it, or daily if they switched that on.
 10. **Personal data never enters the repo.** Shipped defaults live in `src-tauri/resources/`.
 
 ### Code conventions (short form)

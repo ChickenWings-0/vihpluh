@@ -16,8 +16,10 @@ pub mod player;
 pub mod presets;
 pub mod queue;
 pub mod subtitles;
+pub mod updates;
 pub mod video;
 pub mod window;
+pub mod ytdlp;
 
 use std::process::ExitCode;
 use std::sync::Arc;
@@ -31,10 +33,13 @@ use cli::Cli;
 use config::keybinds::KeybindStore;
 use config::schema::{OpenBehavior, WindowDecorations};
 use config::store::{ConfigChange, ConfigStore};
-use ipc::dto::{ConfigChanged, MediaKind, OpenEvent, OpenMode, OsdEvent, OsdKind, Status};
+use ipc::dto::{
+    ConfigChanged, MediaKind, OpenEvent, OpenMode, OsdAction, OsdEvent, OsdKind, Status,
+};
 use ipc::events;
 use paths::Paths;
 use player::Player;
+use updates::News;
 use video::Capabilities;
 use window::WindowManager;
 
@@ -55,6 +60,8 @@ pub struct AppState {
     /// `None` without a database.
     pub library: Option<Arc<library::Library>>,
     pub playlists: library::playlists::PlaylistStore,
+    pub updates: Arc<updates::UpdateChecker>,
+    pub ytdlp: Arc<ytdlp::YtDlp>,
     /// Where the window's size and place are kept between runs; `None` with `--no-session`.
     window_store: Option<std::path::PathBuf>,
     revealed: AtomicBool,
@@ -179,6 +186,7 @@ fn launch(
         Arc::new(config::eq_presets::EqPresetStore::new(paths.config.join("eq-presets.toml")));
     let cues = subtitles::CueIndex::new(paths.cache.clone());
     let preset_store = presets::PresetStore::open(paths.config.join("presets"));
+    let ytdlp = ytdlp::YtDlp::open(&paths.data, &paths.cache, store.clone());
     let player = Player::start(
         config.clone(),
         surface,
@@ -191,6 +199,7 @@ fn launch(
             shader_dir: paths.cache.join("shaders"),
             cues: cues.clone(),
             presets: preset_store.clone(),
+            ytdlp: ytdlp.clone(),
         },
     )?;
     let sources = media::files::expand_sources(&cli.sources);
@@ -216,6 +225,8 @@ fn launch(
     let thumbs = media::thumbs::ThumbService::start(paths.cache.clone())?;
     let waveform = media::waveform::WaveformService::new(paths.cache.clone(), player.clone());
     start_cache_janitor(paths.cache.clone(), store.clone());
+    let updates =
+        updates::UpdateChecker::open(&paths.data, &paths.cache, store.clone(), ytdlp.clone());
     let window_store = (!cli.no_session).then(|| paths.data.join("window.json"));
     let state = AppState {
         paths,
@@ -231,6 +242,8 @@ fn launch(
         presets: preset_store,
         library,
         playlists,
+        updates,
+        ytdlp,
         window_store,
         revealed: AtomicBool::new(false),
     };
@@ -376,6 +389,13 @@ macro_rules! commands {
             ipc::commands::streams::streams_list,
             ipc::commands::session::session_ui_get,
             ipc::commands::session::session_ui_set,
+            ipc::commands::updates::updates_status,
+            ipc::commands::updates::updates_check,
+            ipc::commands::updates::updates_open_page,
+            ipc::commands::ytdlp::ytdlp_status,
+            ipc::commands::ytdlp::ytdlp_install,
+            ipc::commands::ytdlp::ytdlp_cancel,
+            ipc::commands::ytdlp::ytdlp_remove,
             $($extra),*
         ]
     };
@@ -515,6 +535,30 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         tracing::warn!("keybinds.toml will not be reloaded automatically: {err}");
     }
 
+    // The daily update check (`general.check_updates`). Its notice keeps out of the way: it
+    // waits until the window is in front and nothing is playing.
+    let (player, handle) = (state.player.clone(), app.handle().clone());
+    let quiet = move || {
+        let focused = handle.try_state::<WindowManager>().is_some_and(|w| w.state().focused);
+        focused && suits_a_notice(player.status())
+    };
+    let handle = app.handle().clone();
+    state.updates.start(quiet, move |news| {
+        let (text, label, action) = match news {
+            News::Vihpluh(version) => (
+                format!("vihpluh {version} is available"),
+                "Download page",
+                "app.open_download_page",
+            ),
+            News::Ytdlp(version) => {
+                (format!("yt-dlp {version} is available"), "Update", "app.get_ytdlp")
+            }
+        };
+        let mut osd = OsdEvent::new(OsdKind::Info, text);
+        osd.action = Some(OsdAction { label: label.into(), action_id: action.into(), args: None });
+        let _ = handle.emit(events::OSD_SHOW, &osd);
+    });
+
     let handle = app.handle().clone();
     std::thread::spawn(move || {
         std::thread::sleep(REVEAL_FALLBACK);
@@ -527,6 +571,11 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 /// playing, and only with the setting on.
 fn pauses_on_minimize(enabled: bool, status: Status, kind: Option<MediaKind>) -> bool {
     enabled && status == Status::Playing && kind == Some(MediaKind::Video)
+}
+
+/// Whether a notice that can wait may be shown: nothing is playing or about to.
+fn suits_a_notice(status: Status) -> bool {
+    matches!(status, Status::Idle | Status::Paused | Status::Ended | Status::Error)
 }
 
 /// A second `vihpluh` launch forwarded its command line (ARCHITECTURE §4.6).

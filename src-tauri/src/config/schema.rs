@@ -39,6 +39,7 @@ pub struct General {
     pub screenshot_format: ScreenshotFormat,
     pub screenshot_template: String,
     pub log_level: LogLevel,
+    pub check_updates: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]

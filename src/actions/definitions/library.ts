@@ -57,13 +57,17 @@ const playSelected = (mode: OpenMode) => async () => {
   return playRow(row, mode);
 };
 
+/** An address typed without its scheme: a host name with a dot, a slash, and maybe more. */
+const BARE_ADDRESS = /^(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?\/\S*$/i;
+
 /** A URL or a path, as typed or pasted. */
 export function cleanSource(text: string): string | null {
   const value = text
     .trim()
     .replace(/^["']|["']$/g, "")
     .trim();
-  return value === "" ? null : value;
+  if (value === "") return null;
+  return BARE_ADDRESS.test(value) ? `https://${value}` : value;
 }
 
 export const libraryActions: Action[] = [

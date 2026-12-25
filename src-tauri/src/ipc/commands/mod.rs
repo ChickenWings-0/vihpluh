@@ -20,5 +20,7 @@ pub mod session;
 pub mod streams;
 pub mod sub;
 pub mod tracks;
+pub mod updates;
 pub mod video;
 pub mod window;
+pub mod ytdlp;

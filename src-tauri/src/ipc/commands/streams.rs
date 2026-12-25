@@ -1,5 +1,4 @@
 use std::sync::Arc;
-use std::time::Duration;
 
 use tauri::State;
 
@@ -41,25 +40,11 @@ fn refresh(state: &AppState, id: i64) -> AppResult<usize> {
         .call(move |c| iptv::source(c, id))?
         .ok_or_else(|| AppError::not_found("that stream source no longer exists"))?;
     let bytes = if crate::cli::is_url(&source.location) {
-        let config = state.config.get();
-        let mut options = Vec::new();
-        if !config.network.user_agent.is_empty() {
-            options.push(("user-agent".to_string(), config.network.user_agent.clone()));
-        }
-        if !config.network.proxy.is_empty() {
-            options.push(("http-proxy".to_string(), config.network.proxy.clone()));
-        }
-        options.push(("network-timeout".to_string(), config.network.timeout_s.to_string()));
-        let dir = state.paths.cache.join("streams");
-        std::fs::create_dir_all(&dir)?;
-        let file = dir.join(format!("source-{id}.m3u"));
-        let limit = Duration::from_secs(u64::from(config.network.timeout_s) + 30);
-        let fetched = crate::player::headless::fetch_url(&source.location, &file, &options, limit);
-        let bytes = fetched.map_err(AppError::from).and_then(|()| Ok(std::fs::read(&file)?));
-        let _ = std::fs::remove_file(&file);
-        bytes.map_err(|err| {
-            AppError::new(err.code, format!("could not download the list: {}", err.message))
-        })?
+        let scratch = state.paths.cache.join("streams").join(format!("source-{id}.m3u"));
+        let network = &state.config.get().network;
+        crate::player::headless::fetch_bytes(&source.location, &scratch, network, None).map_err(
+            |err| AppError::new(err.code, format!("could not download the list: {}", err.message)),
+        )?
     } else {
         std::fs::read(&source.location).map_err(|err| {
             AppError::not_found(format!("could not read {}: {err}", source.location))

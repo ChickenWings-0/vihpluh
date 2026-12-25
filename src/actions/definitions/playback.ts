@@ -121,7 +121,8 @@ export const playbackActions: Action[] = [
     label: "Stop and close media",
     group: "playback",
     icon: CircleStop,
-    isEnabled: hasMedia,
+    // Also while the first one is still opening: a slow link must be easy to give up on.
+    isEnabled: () => hasMedia() || player()?.status === "loading",
     run: async () => {
       await playerStop();
       return { icon: CircleStop, label: "Stopped" };

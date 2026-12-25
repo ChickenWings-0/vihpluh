@@ -3,4 +3,4 @@ import type { LogLevel } from "./LogLevel";
 import type { OpenBehavior } from "./OpenBehavior";
 import type { ScreenshotFormat } from "./ScreenshotFormat";
 
-export type General = { restore_session: boolean, single_instance: boolean, open_behavior: OpenBehavior, pause_on_minimize: boolean, media_keys: boolean, screenshot_dir: string, screenshot_format: ScreenshotFormat, screenshot_template: string, log_level: LogLevel, };
+export type General = { restore_session: boolean, single_instance: boolean, open_behavior: OpenBehavior, pause_on_minimize: boolean, media_keys: boolean, screenshot_dir: string, screenshot_format: ScreenshotFormat, screenshot_template: string, log_level: LogLevel, check_updates: boolean, };

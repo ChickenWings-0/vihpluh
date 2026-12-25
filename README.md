@@ -3,7 +3,7 @@
 A fast, keyboard-driven desktop media player: **mpv's playback engine** under a compact, modern interface
 inspired by [Juxtopposed's VLC redesign](https://youtu.be/ERFeOgqk324). Built for Windows 10/11 and Fedora Linux (Wayland and X11).
 
-> **Status: 0.1.0, released for Windows.** Every feature below is built and has been exercised on Windows 11.
+> **Status: released for Windows.** Every feature below is built and has been exercised on Windows 11.
 > On Fedora the app compiles and its tests pass in CI, but the Linux video backend is still a placeholder
 > and the app has not been run on a Linux desktop yet — treat the Fedora instructions as the intended
 > workflow until that line changes. Known gaps are listed in the [changelog](CHANGELOG.md#known-limitations).
@@ -13,7 +13,8 @@ inspired by [Juxtopposed's VLC redesign](https://youtu.be/ERFeOgqk324). Built fo
 ![vihpluh with the Library drawer open (light theme)](docs/screenshots/light.png)
 
 vihpluh is a personal tool first: no telemetry, no accounts, no onboarding, no update nags, and no
-network traffic unless you open a stream. It's public so anyone who finds it useful can build it.
+network traffic unless you open a link or ask it to look for a new version. It's public so anyone who
+finds it useful can build it.
 
 ## What it does
 
@@ -27,6 +28,7 @@ network traffic unless you open a stream. It's public so anyone who finds it use
   - *Video:* brightness / contrast / saturation, flip, rotate, zoom, aspect ratio, HDR tone mapping, shaders — all previewed live.
   - *Playback:* speed, frame stepping, A–B loop, sleep timer, stream and codec inspector.
   - *Bookmarks:* `Ctrl+B` to drop one; chapters and bookmarks in a single timeline.
+- **Links as well as files** — `Ctrl+N` plays direct streams, internet radio, and IPTV channels, and through [yt-dlp](https://github.com/yt-dlp/yt-dlp) the video on web pages such as YouTube. On Windows vihpluh can download yt-dlp for you the first time a link needs it.
 - **Per-show presets** — save subtitle delay, styling, preferred tracks, and picture settings once; they apply automatically to every episode in the series or folder.
 - **Queue ≠ playlist ≠ library** — a transient play queue, saved playlists, and a compact library drawer (videos, music, network streams / IPTV `.m3u`, recents, pinned folders) you can browse without interrupting playback.
 - **Readable settings** — ten flat, searchable categories in plain English, plus a visual hotkey editor with VLC-style and mpv-style keymaps. Everything is stored in clean TOML you can edit by hand.
@@ -38,8 +40,8 @@ Get the latest build from **[GitHub Releases](https://github.com/ChickenWings-0/
 
 | Download | For |
 |---|---|
-| [`vihpluh_0.1.0_x64-setup.exe`](https://github.com/ChickenWings-0/vihpluh/releases/latest/download/vihpluh_0.1.0_x64-setup.exe) | **Windows installer** (10 / 11, x64). Installs for the current user, no administrator rights needed, and adds "Open with" for common video, audio, and playlist types. |
-| [`vihpluh-0.1.0-windows-x64-portable.zip`](https://github.com/ChickenWings-0/vihpluh/releases/latest/download/vihpluh-0.1.0-windows-x64-portable.zip) | **Windows portable** (10 / 11, x64). Unzip anywhere, even a USB stick; settings, library, and cache stay in a `data` folder beside the executable. |
+| [`vihpluh-windows-x64-setup.exe`](https://github.com/ChickenWings-0/vihpluh/releases/latest/download/vihpluh-windows-x64-setup.exe) | **Windows installer** (10 / 11, x64). Installs for the current user, no administrator rights needed, and adds "Open with" for common video, audio, and playlist types. |
+| [`vihpluh-windows-x64-portable.zip`](https://github.com/ChickenWings-0/vihpluh/releases/latest/download/vihpluh-windows-x64-portable.zip) | **Windows portable** (10 / 11, x64). Unzip anywhere, even a USB stick; settings, library, and cache stay in a `data` folder beside the executable. |
 
 The WebView2 runtime is part of Windows 11 and Windows 10 1803+; if it is missing,
 `winget install --id Microsoft.EdgeWebView2Runtime`. Fedora has no prebuilt package yet: build it
@@ -125,6 +127,7 @@ sudo dnf install akmod-nvidia xorg-x11-drv-nvidia-cuda   # NVIDIA
 | HEVC files show no picture or an error (Fedora) | Stock Fedora cannot decode HEVC: follow the RPM Fusion steps above, then run `scripts/check-deps.sh --runtime`. |
 | The interface is blank or garbled (Linux, NVIDIA) | Set `performance.webkit_dmabuf = "off"` in `config.toml`, or try `video.linux_force_xwayland = true`. |
 | Video stutters or drops frames | Settings → Video → Hardware decoding should be *Auto*; the stream inspector (`I`) shows whether it is in use. Try Scaling quality *Fast*. |
+| A YouTube link does not play | It needs yt-dlp: press **Download yt-dlp** when vihpluh offers it (Fedora: `sudo dnf install yt-dlp`). If such links used to play and stopped, update yt-dlp in Settings → Network. |
 | Something else | Start with `--log-level debug` and read `vihpluh.log` (Windows: `%LOCALAPPDATA%/vihpluh/logs/`, Linux: `~/.local/state/vihpluh/`). |
 
 ## Configuration

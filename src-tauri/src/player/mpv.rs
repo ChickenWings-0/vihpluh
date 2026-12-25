@@ -27,6 +27,15 @@ fn check(code: c_int) -> MpvResult<()> {
     Err(MpvError::Api { code, message: message.into_owned() })
 }
 
+/// mpv's words for a file it can make nothing of.
+#[cfg(test)]
+pub(super) fn unknown_format_text() -> String {
+    // SAFETY: mpv_error_string returns a static string for any code.
+    unsafe { CStr::from_ptr(sys::mpv_error_string(sys::mpv_error_MPV_ERROR_UNKNOWN_FORMAT)) }
+        .to_string_lossy()
+        .into_owned()
+}
+
 fn cstring(text: &str) -> MpvResult<CString> {
     CString::new(text).map_err(|_| MpvError::Nul)
 }

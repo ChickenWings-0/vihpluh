@@ -13,6 +13,7 @@ import type { ScanProgress } from "./bindings/ScanProgress";
 import type { TimeEvent } from "./bindings/TimeEvent";
 import type { WaveformProgress } from "./bindings/WaveformProgress";
 import type { WindowState } from "./bindings/WindowState";
+import type { YtdlpProgress } from "./bindings/YtdlpProgress";
 import { listen, type Unlisten } from "./transport";
 
 /** A shallow patch: each present key replaces the old value wholesale. */
@@ -62,3 +63,6 @@ export const onCues = (handler: (event: CuesEvent) => void): Unlisten =>
 
 export const onWaveform = (handler: (progress: WaveformProgress) => void): Unlisten =>
   listen<WaveformProgress>("media://waveform", handler);
+
+export const onYtdlpProgress = (handler: (progress: YtdlpProgress) => void): Unlisten =>
+  listen<YtdlpProgress>("ytdlp://progress", handler);

@@ -26,6 +26,10 @@ export function rangeIds(items: QueueItem[], anchor: string | null, id: string):
   return items.slice(from, to + 1).map((i) => i.id);
 }
 
+/** Whether the item that is playing, loading, or has just failed is a link. */
+export const currentIsLink = ({ queue }: Pick<QueueStore, "queue">): boolean =>
+  queue?.items.find((item) => item.id === queue.currentId)?.isUrl ?? false;
+
 export const useQueueStore = create<QueueStore>((set, get) => ({
   queue: null,
   selected: [],

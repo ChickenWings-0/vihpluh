@@ -5,7 +5,7 @@
 
 import { displayBinding } from "@/keybinds/normalize";
 import { useConfigStore } from "@/stores/config";
-import { useOsdStore } from "@/stores/osd";
+import { errorMessage, useOsdStore } from "@/stores/osd";
 import { useUiStore } from "@/stores/ui";
 import type { Action, RunContext, RunResult } from "./types";
 
@@ -42,11 +42,7 @@ export async function dispatch(id: string, ctx: RunContext): Promise<void> {
     result = await action.run(ctx);
   } catch (error) {
     console.error(`action ${id} failed`, error);
-    const message =
-      typeof error === "object" && error !== null && "message" in error
-        ? String((error as { message: unknown }).message)
-        : String(error);
-    useOsdStore.getState().pushToast({ kind: "error", text: message });
+    useOsdStore.getState().pushToast({ kind: "error", text: errorMessage(error) });
     return;
   }
   showFeedback(action, ctx, result);

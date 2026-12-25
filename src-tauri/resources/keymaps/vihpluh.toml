@@ -120,6 +120,9 @@ schema = 1
 "app.reveal_current"          = []
 "presets.save_current"        = ["Ctrl+S"]
 "presets.update_current"      = []
+"app.check_updates"           = []
+"app.open_download_page"      = []
+"app.get_ytdlp"               = []
 "app.quit"                    = ["Ctrl+Q"]
 
 # ── Context-scoped (§2 "Context-scoped actions") ────────────────────────────

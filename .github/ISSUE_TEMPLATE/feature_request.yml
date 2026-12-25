@@ -6,8 +6,8 @@ body:
     attributes:
       value: |
         vihpluh is a personal, zero-bloat player with a deliberately narrow scope: no accounts, telemetry,
-        onboarding, or update prompts, and no network traffic unless a stream is opened. Requests that fit
-        that scope are the most likely to land.
+        onboarding, or nagging, and no network traffic the user did not ask for. Requests that fit that
+        scope are the most likely to land.
 
   - type: textarea
     id: problem

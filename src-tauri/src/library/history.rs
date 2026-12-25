@@ -83,7 +83,8 @@ pub fn get(conn: &Connection, media_key: &str) -> rusqlite::Result<Option<Histor
     .optional()
 }
 
-/// A file was opened: create or refresh its row and count the play.
+/// A file was opened: create or refresh its row and count the play. A link is opened under its
+/// bare address, which must not replace a title that is known from last time.
 pub fn record_open(
     conn: &Connection,
     media_key: &str,
@@ -96,12 +97,19 @@ pub fn record_open(
               VALUES (?1, ?2, ?3, ?4, 1, ?5)
          ON CONFLICT(media_key) DO UPDATE SET
               source = excluded.source,
-              title = excluded.title,
+              title = CASE WHEN excluded.title = excluded.source
+                           THEN history.title ELSE excluded.title END,
               duration = COALESCE(excluded.duration, history.duration),
               play_count = history.play_count + 1,
               last_played_at = excluded.last_played_at",
         params![media_key, source, title, duration, unix_now()],
     )?;
+    Ok(())
+}
+
+/// The title a link turned out to have once it was open.
+pub fn set_title(conn: &Connection, media_key: &str, title: &str) -> rusqlite::Result<()> {
+    conn.execute("UPDATE history SET title = ?2 WHERE media_key = ?1", params![media_key, title])?;
     Ok(())
 }
 
@@ -234,6 +242,19 @@ mod tests {
         assert_eq!(entry.play_count, 2);
         assert!(!entry.finished);
         assert!(db.call(|c| get(c, "f:missing")).unwrap().is_none());
+    }
+
+    #[test]
+    fn a_link_keeps_the_title_it_turned_out_to_have() {
+        let db = db();
+        let link = "https://youtu.be/x";
+        let title = || db.call(|c| get(c, "u:1")).unwrap().unwrap().title;
+        db.call(move |c| record_open(c, "u:1", link, link, None)).unwrap();
+        assert_eq!(title(), link);
+        db.call(|c| set_title(c, "u:1", "Me at the zoo")).unwrap();
+        // Opened again under its address, for instance while offline.
+        db.call(move |c| record_open(c, "u:1", link, link, None)).unwrap();
+        assert_eq!(title(), "Me at the zoo");
     }
 
     #[test]

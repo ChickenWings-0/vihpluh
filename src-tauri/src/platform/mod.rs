@@ -52,6 +52,82 @@ pub fn reveal_in_file_manager(path: &std::path::Path) -> std::io::Result<()> {
     }
 }
 
+/// Opens a web page in the default browser. Takes only addresses written in the source, never
+/// one that came from a file, a server, or the frontend.
+pub fn open_in_browser(url: &'static str) -> std::io::Result<()> {
+    #[cfg(windows)]
+    let opener = "explorer.exe";
+    #[cfg(not(windows))]
+    let opener = "xdg-open";
+    std::process::Command::new(opener).arg(url).spawn().map(|_| ())
+}
+
+/// A console program that is run for its result: on Windows without a console window that
+/// flashes up.
+pub fn hidden_command(program: &std::path::Path) -> std::process::Command {
+    #[allow(unused_mut)]
+    let mut command = std::process::Command::new(program);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        command.creation_flags(CREATE_NO_WINDOW);
+    }
+    command
+}
+
+/// The release files of yt-dlp and Deno that vihpluh can download for this system. `None`
+/// where they come from the package manager.
+pub fn helper_archives() -> Option<HelperArchives> {
+    cfg!(all(windows, target_arch = "x86_64")).then_some(HelperArchives {
+        // The unpacked edition: the single-file one unpacks itself on every start, which
+        // costs over a second for each link.
+        ytdlp: "yt-dlp_win.zip",
+        deno: "deno-x86_64-pc-windows-msvc.zip",
+    })
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct HelperArchives {
+    pub ytdlp: &'static str,
+    pub deno: &'static str,
+}
+
+/// Unpacks a zip file into the folder `into`, with the `tar` that is part of Windows 10 and
+/// later. Only used where [`helper_archives`] has something to unpack.
+pub fn unzip(archive: &std::path::Path, into: &std::path::Path) -> std::io::Result<()> {
+    // By its full path: another `tar` on PATH (Git brings one) may not read zip files.
+    let windows = std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into());
+    let tar = std::path::Path::new(&windows).join("System32").join("tar.exe");
+    let output = hidden_command(&tar).arg("-xf").arg(archive).arg("-C").arg(into).output()?;
+    if output.status.success() {
+        return Ok(());
+    }
+    let reason = String::from_utf8_lossy(&output.stderr).trim().to_string();
+    Err(std::io::Error::other(format!("could not unpack {}: {reason}", archive.display())))
+}
+
+/// Keeps the Deno that vihpluh downloaded to itself: its cache goes to `cache` instead of a
+/// folder in the user's profile, and it does not ask for newer versions of its own. What the
+/// user has set for these stays.
+pub fn contain_deno(cache: &std::path::Path) {
+    #[cfg(windows)]
+    {
+        windows::set_env_default("DENO_DIR", cache.as_os_str());
+        windows::set_env_default("DENO_NO_UPDATE_CHECK", "1".as_ref());
+    }
+    #[cfg(not(windows))]
+    let _ = cache;
+}
+
+/// Finds programs installed since vihpluh started. A new folder on PATH only reaches
+/// programs that start later, so on Windows the current list is read from the registry and
+/// what is new in it is added to this process (and so to the programs it starts).
+pub fn refresh_path() {
+    #[cfg(windows)]
+    windows::refresh_path();
+}
+
 /// Whether another vihpluh is already running and will accept forwarded arguments.
 ///
 /// Mirrors the marker that `tauri-plugin-single-instance` creates on Windows (a hidden window

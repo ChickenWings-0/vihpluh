@@ -2,9 +2,10 @@
  * Idle screen (DESIGN_SYSTEM §11.3): shown when nothing is loaded. Paints --bg-base (the only
  * full-window surface): open buttons, then up to five unfinished files ("Continue watching")
  * and three recent folders from history. With history off, only the open buttons show.
- * No logo splash, no tips. Enter on the first row is the default action.
+ * No logo splash, no tips. Enter on the first row is the default action. When something could
+ * not be played, it says why, with a button if vihpluh can do something about it.
  */
-import { FileVideo, Folder, FolderOpen, Link, Play } from "lucide-react";
+import { Download, FileVideo, Folder, FolderOpen, Link, Play } from "lucide-react";
 import { type ComponentType, useEffect, useState } from "react";
 import { dispatch, isEnabled } from "@/actions";
 import { Button } from "@/components/Button";
@@ -16,6 +17,8 @@ import { useConfig } from "@/stores/config";
 import { useShortcut } from "@/stores/keymap";
 import { reportError } from "@/stores/osd";
 import { usePlayer } from "@/stores/player";
+import { currentIsLink, useQueueStore } from "@/stores/queue";
+import { useYtdlpStore } from "@/stores/ytdlp";
 
 type Glyph = ComponentType<{ size?: number; strokeWidth?: number; "aria-hidden"?: boolean }>;
 
@@ -123,6 +126,9 @@ function HistoryRow({
 export function IdleScreen() {
   const status = usePlayer((s) => s.status);
   const error = usePlayer((s) => s.error);
+  const help = usePlayer((s) => s.errorAction);
+  const isLink = useQueueStore(currentIsLink);
+  const helping = useYtdlpStore((s) => s.busy);
   const historyOn = useConfig((c) => c.library.track_history) ?? true;
   const [recent, setRecent] = useState<RecentEntry[]>([]);
   const visible = status === "idle" || status === "error";
@@ -150,13 +156,31 @@ export function IdleScreen() {
     <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-base">
       <div className="pointer-events-auto flex w-full max-w-130 flex-col items-center gap-4 px-4 text-center">
         {status === "error" && error && (
-          <p role="alert" className="text-base text-danger">
-            Can't play this file: {error}
-          </p>
+          <div className="flex flex-col items-center gap-3 pb-4">
+            <p role="alert" className="text-base text-danger">
+              Can't play this {isLink ? "link" : "file"}: {error}
+            </p>
+            {help && (
+              <Button
+                variant="primary"
+                size="lg"
+                icon={Download}
+                disabled={helping}
+                onClick={() => void dispatch(help.actionId, { trigger: "button", args: help.args })}
+              >
+                {help.label}
+              </Button>
+            )}
+          </div>
         )}
         <p className="text-fg-2 text-lg">Drop files here, or</p>
         <div className="flex flex-wrap items-center justify-center gap-2">
-          <OpenButton actionId="app.open_file" label="Open file…" icon={FileVideo} primary />
+          <OpenButton
+            actionId="app.open_file"
+            label="Open file…"
+            icon={FileVideo}
+            primary={!(status === "error" && help)}
+          />
           <OpenButton actionId="app.open_folder" label="Open folder…" icon={FolderOpen} />
           <OpenButton actionId="app.open_url" label="Open URL…" icon={Link} />
         </div>
