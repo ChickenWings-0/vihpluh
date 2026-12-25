@@ -6,6 +6,10 @@ All notable changes to vihpluh are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Scoop can install vihpluh and keep it up to date:
+  `scoop install https://chickenwings-0.github.io/vihpluh/vihpluh.json`.
+
 ## [0.2.0] — 2026-12-25
 
 Links to web pages such as YouTube work, and vihpluh can tell you when a new version is out. Tested on

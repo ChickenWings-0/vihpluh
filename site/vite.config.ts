@@ -5,7 +5,7 @@ import react from "@vitejs/plugin-react";
 import { parse } from "smol-toml";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
-import { latestRelease, SAMPLE } from "./release.ts";
+import { latestRelease, SAMPLE, scoopManifest } from "./release.ts";
 import { type Keymap, shortcutTables } from "./shortcuts.ts";
 
 const path = (relative: string) => fileURLToPath(new URL(relative, import.meta.url));
@@ -38,34 +38,46 @@ const shortcuts = (name: string) => {
   return shortcutTables(parse(readFileSync(file, "utf8")).bind as Keymap);
 };
 
-/** Fills in the page's {{…}}. Only a real build asks GitHub about the release. */
-const page = (mode: string): Plugin => ({
-  name: "page",
-  transformIndexHtml: {
-    order: "pre",
-    async handler(html, { path: asked }) {
-      if (asked !== "/index.html") return;
-      const { version, notes, installer, portable } =
-        mode === "production" ? await latestRelease() : SAMPLE;
-      const words: Record<string, string | number> = {
-        version,
-        notes,
-        "installer.url": installer.url,
-        "installer.megabytes": installer.megabytes,
-        "installer.sha256": installer.sha256,
-        "portable.url": portable.url,
-        "portable.sha256": portable.sha256,
-        "shortcuts.vihpluh": shortcuts("vihpluh"),
-        "shortcuts.vlc": shortcuts("vlc"),
-        "shortcuts.mpv": shortcuts("mpv"),
-      };
-      return html.replace(/\{\{([\w.]+)\}\}/g, (_, name) => {
-        if (!(name in words)) throw new Error(`nothing to put in place of {{${name}}}`);
-        return String(words[name]);
+/** Fills in the page's {{…}} and adds Scoop's file. Only a real build asks GitHub for the release. */
+const page = (mode: string): Plugin => {
+  let release = SAMPLE;
+  return {
+    name: "page",
+    async buildStart() {
+      if (mode === "production") release = await latestRelease();
+    },
+    transformIndexHtml: {
+      order: "pre",
+      handler(html, { path: asked }) {
+        if (asked !== "/index.html") return;
+        const { version, notes, installer, portable } = release;
+        const words: Record<string, string | number> = {
+          version,
+          notes,
+          "installer.url": installer.url,
+          "installer.megabytes": installer.megabytes,
+          "installer.sha256": installer.sha256,
+          "portable.url": portable.url,
+          "portable.sha256": portable.sha256,
+          "shortcuts.vihpluh": shortcuts("vihpluh"),
+          "shortcuts.vlc": shortcuts("vlc"),
+          "shortcuts.mpv": shortcuts("mpv"),
+        };
+        return html.replace(/\{\{([\w.]+)\}\}/g, (_, name) => {
+          if (!(name in words)) throw new Error(`nothing to put in place of {{${name}}}`);
+          return String(words[name]);
+        });
+      },
+    },
+    generateBundle() {
+      this.emitFile({
+        type: "asset",
+        fileName: "vihpluh.json",
+        source: `${JSON.stringify(scoopManifest(release), null, 2)}\n`,
       });
     },
-  },
-});
+  };
+};
 
 export default defineConfig(({ mode }) => ({
   root: path("."),

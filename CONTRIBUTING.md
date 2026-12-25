@@ -278,7 +278,8 @@ The test checks that every Rust key has a schema entry and vice versa, that ever
 Rust core would, with a `<video>` element for mpv. Work on it with `pnpm site`.
 
 - Version, size, checksum, and the shortcut tables are filled in when the page is built, from the latest
-  GitHub release and the shipped keymaps. Never write them into the page.
+  GitHub release and the shipped keymaps. Never write them into the page. The same goes for
+  `vihpluh.json`, which the build adds for Scoop.
 - `.github/workflows/site.yml` publishes the page when `main` changes and when a release is published.
 - The page loads nothing from other sites and sets no cookies.
 - `public/` holds the film (*Sintel*, © Blender Foundation, CC BY 3.0: keep the credit at the end of the

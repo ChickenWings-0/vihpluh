@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { parse } from "smol-toml";
 import { describe, expect, it } from "vitest";
 import { getAction, registerActions } from "@/actions";
-import { readRelease, SAMPLE } from "./release";
+import { readRelease, SAMPLE, scoopManifest } from "./release";
 import { ACTIONS, type Keymap, shortcutTables } from "./shortcuts";
 
 const keymap = (name: string) =>
@@ -49,6 +49,16 @@ describe("the release", () => {
       sha256: "a".repeat(64),
     });
     expect(SAMPLE.installer.sha256).toHaveLength(64);
+  });
+
+  it("tells Scoop which zip to take and which folder is in it", () => {
+    const { portable, ...rest } = readRelease(answer(`sha256:${"b".repeat(64)}`));
+    const made = scoopManifest({ portable, ...rest });
+    expect(made.architecture["64bit"]).toEqual({ url: portable.url, hash: "b".repeat(64) });
+    // scripts/package-portable.ps1 names the folder.
+    const script = readFileSync("scripts/package-portable.ps1", "utf8");
+    const folder = /^\$Name = "(.*)"/m.exec(script)?.[1];
+    expect(made.extract_dir).toBe(folder?.replace("$Version", "1.2.3"));
   });
 
   it("stops the build when a file or its checksum is missing", () => {

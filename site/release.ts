@@ -44,6 +44,22 @@ export function readRelease(answer: Answer): Release {
   };
 }
 
+/**
+ * What Scoop needs to install the portable zip. It asks this address again for every update, so
+ * the file always has to describe the newest release.
+ */
+export const scoopManifest = ({ version, portable }: Release) => ({
+  version,
+  description: "A video player that plays almost anything and stays out of your way.",
+  homepage: "https://chickenwings-0.github.io/vihpluh/",
+  license: "GPL-3.0-or-later",
+  architecture: { "64bit": { url: portable.url, hash: portable.sha256 } },
+  extract_dir: `vihpluh-${version}-windows-x64-portable`,
+  bin: "vihpluh.exe",
+  shortcuts: [["vihpluh.exe", "vihpluh"]],
+  persist: "data",
+});
+
 export async function latestRelease(): Promise<Release> {
   const token = process.env.GITHUB_TOKEN;
   const answer = await fetch(
