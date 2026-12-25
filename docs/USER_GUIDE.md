@@ -27,12 +27,15 @@ The complete list of actions, shortcuts, and settings is in [KEYBINDS_AND_CONFIG
 
 ### 1.1 Windows
 
-Download either package from [GitHub Releases](https://github.com/ChickenWings-0/vihpluh/releases/latest).
+Download either package. The links always give the latest version.
 
 | Package | What it does |
 |---|---|
-| Installer (`…setup.exe`) | Per-user installer (no administrator rights). Installs `vihpluh.exe` with `libmpv-2.dll` beside it and registers "Open with" for common video, audio, and playlist types. |
-| Portable (`…portable.zip`) | Unzip anywhere (a USB stick works). It contains an empty file named `portable`, so every setting and cache stays in a `data` folder next to the executable. |
+| [Installer](https://github.com/ChickenWings-0/vihpluh/releases/latest/download/vihpluh-windows-x64-setup.exe) | Per-user installer (no administrator rights). Installs `vihpluh.exe` with `libmpv-2.dll` beside it and registers "Open with" for common video, audio, and playlist types. |
+| [Portable zip](https://github.com/ChickenWings-0/vihpluh/releases/latest/download/vihpluh-windows-x64-portable.zip) | Unzip anywhere (a USB stick works). It contains an empty file named `portable`, so every setting and cache stays in a `data` folder next to the executable. |
+
+[Scoop](https://scoop.sh) can install the portable version and keep it up to date. Your settings stay when it does:
+`scoop install https://chickenwings-0.github.io/vihpluh/vihpluh.json`.
 
 The WebView2 runtime is part of Windows 11 and Windows 10 1803+. If it is missing:
 `winget install --id Microsoft.EdgeWebView2Runtime`.

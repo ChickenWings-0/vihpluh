@@ -3,6 +3,8 @@
 A fast, keyboard-driven desktop media player: **mpv's playback engine** under a compact, modern interface
 inspired by [Juxtopposed's VLC redesign](https://youtu.be/ERFeOgqk324). Built for Windows 10/11 and Fedora Linux (Wayland and X11).
 
+**[See it and try it in your browser](https://chickenwings-0.github.io/vihpluh/)** · [Download for Windows](https://github.com/ChickenWings-0/vihpluh/releases/latest/download/vihpluh-windows-x64-setup.exe)
+
 > **Status: released for Windows.** Every feature below is built and has been exercised on Windows 11.
 > On Fedora the app compiles and its tests pass in CI, but the Linux video backend is still a placeholder
 > and the app has not been run on a Linux desktop yet — treat the Fedora instructions as the intended
@@ -36,12 +38,16 @@ finds it useful can build it.
 
 ## Download & install
 
-Get the latest build from **[GitHub Releases](https://github.com/ChickenWings-0/vihpluh/releases/latest)**:
+These links always give the latest version. [GitHub Releases](https://github.com/ChickenWings-0/vihpluh/releases) has the
+checksums and older ones.
 
 | Download | For |
 |---|---|
-| [**Installer**](https://github.com/ChickenWings-0/vihpluh/releases/latest), the file ending in `setup.exe` | Windows 10 / 11, x64. Installs for the current user, no administrator rights needed, and adds "Open with" for common video, audio, and playlist types. |
-| [**Portable zip**](https://github.com/ChickenWings-0/vihpluh/releases/latest), the file ending in `portable.zip` | Windows 10 / 11, x64. Unzip anywhere, even a USB stick; settings, library, and cache stay in a `data` folder beside the executable. |
+| [**Installer**](https://github.com/ChickenWings-0/vihpluh/releases/latest/download/vihpluh-windows-x64-setup.exe) | Windows 10 / 11, x64. Installs for the current user, no administrator rights needed, and adds "Open with" for common video, audio, and playlist types. |
+| [**Portable zip**](https://github.com/ChickenWings-0/vihpluh/releases/latest/download/vihpluh-windows-x64-portable.zip) | Windows 10 / 11, x64. Unzip anywhere, even a USB stick; settings, library, and cache stay in a `data` folder beside the executable. |
+
+[Scoop](https://scoop.sh) can install the portable version and keep it up to date:
+`scoop install https://chickenwings-0.github.io/vihpluh/vihpluh.json`.
 
 The WebView2 runtime is part of Windows 11 and Windows 10 1803+; if it is missing,
 `winget install --id Microsoft.EdgeWebView2Runtime`. Fedora has no prebuilt package yet: build it
