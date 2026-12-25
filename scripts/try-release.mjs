@@ -21,7 +21,6 @@ const settings = join(process.env.APPDATA, "vihpluh");
 const uninstallKey = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\vihpluh";
 // mpv's own test pattern: no video file needed.
 const PATTERN = "av://lavfi:testsrc2=size=1280x720:rate=30:duration=600";
-const PORT = 9333;
 
 const check = (ok, what) => {
   if (!ok) throw new Error(`Not as expected: ${what}`);
@@ -38,72 +37,73 @@ const until = async (test, seconds) => {
   return null;
 };
 
-/** Evaluates an expression in the page of the running program. */
-async function ask(expression) {
-  const targets = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json();
-  const socket = new WebSocket(targets.find((t) => t.type === "page").webSocketDebuggerUrl);
-  await new Promise((ok, no) => Object.assign(socket, { onopen: ok, onerror: no }));
-  const reply = await new Promise((ok) => {
-    socket.onmessage = ({ data }) => ok(JSON.parse(data));
-    const params = { expression, awaitPromise: true, returnByValue: true };
-    socket.send(JSON.stringify({ id: 1, method: "Runtime.evaluate", params }));
-  });
-  socket.close();
-  return reply.result?.result?.value;
+/** Runs a PowerShell script that knows the program's window as $handle, on screen at $area. */
+function onWindow(program, script) {
+  const whole = `$ErrorActionPreference = "Stop"
+    Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+    Add-Type -Namespace Try -Name Win -MemberDefinition '
+      public struct Box { public int Left, Top, Right, Bottom; }
+      [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr window, out Box box);'
+    $handle = (Get-Process -Id ${program.pid}).MainWindowHandle
+    if ($handle -eq 0) { exit }
+    $box = New-Object Try.Win+Box
+    [void][Try.Win]::GetWindowRect($handle, [ref]$box)
+    $area = [System.Drawing.Rectangle]::FromLTRB($box.Left, $box.Top, $box.Right, $box.Bottom)
+    $area.Intersect([System.Windows.Forms.Screen]::PrimaryScreen.Bounds)
+    ${script}`;
+  const encoded = Buffer.from(whole, "utf16le").toString("base64");
+  const { stdout, stderr } = run("powershell", ["-NoProfile", "-EncodedCommand", encoded]);
+  if (stderr.includes("Exception")) console.log(stderr);
+  return stdout.trim();
 }
-const core = (command) => ask(`window.__TAURI_INTERNALS__.invoke(${JSON.stringify(command)}, {})`);
 
-function picture(name) {
-  const path = join(pictures, `${name}.png`);
-  const script = `Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-    $area = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+/**
+ * What the window shows: a fingerprint of the picture, the colours along a line a third of the
+ * way down (red to cyan in the test pattern), and how bright the top bar is. `wake` moves the
+ * pointer over it first, which brings the bars up for two seconds.
+ */
+function look(program, name, wake = false) {
+  const point = (x) =>
+    `[System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ($area.Left + ${x}), ($area.Top + 200)`;
+  const answer = onWindow(
+    program,
+    `${wake ? `${point(300)}; Start-Sleep -Milliseconds 100; ${point(340)}; Start-Sleep -Milliseconds 700` : ""}
     $image = New-Object System.Drawing.Bitmap $area.Width, $area.Height
     [System.Drawing.Graphics]::FromImage($image).CopyFromScreen($area.Location, [System.Drawing.Point]::Empty, $area.Size)
-    $image.Save('${path}')`;
-  run("powershell", ["-NoProfile", "-Command", script]);
+    $image.Save("${join(pictures, `${name}.png`)}")
+    $line = 0..29 | ForEach-Object { $image.GetPixel($area.Width * ($_ + 0.5) / 30, $area.Height * 0.35) }
+    @{
+      print = (Get-FileHash "${join(pictures, `${name}.png`)}").Hash
+      colours = @($line | ForEach-Object { "$([int]($_.R -gt 128))$([int]($_.G -gt 128))$([int]($_.B -gt 128))" } | Sort-Object -Unique)
+      bar = $image.GetPixel($area.Width / 2, 12).G
+    } | ConvertTo-Json -Compress`,
+  );
+  return answer ? JSON.parse(answer) : null;
 }
 
 /** Starts the program with the test pattern, looks at it, and closes its window. */
-async function play(exe, name, log) {
-  const env = {
-    ...process.env,
-    WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}`,
-  };
-  const program = spawn(exe, [PATTERN], { env, stdio: "ignore" });
+async function play(exe, name, log, light) {
+  const program = spawn(exe, [PATTERN], { stdio: "ignore" });
   const ended = new Promise((ok) => program.on("exit", ok));
-  let said = "nothing";
   try {
-    const playing = await until(async () => {
-      try {
-        const state = await core("player_snapshot");
-        said = `${state?.status}, error ${state?.error}`;
-        return state?.status === "playing";
-      } catch (error) {
-        said = `${error}, ${error.cause ?? "no cause given"}`;
-        return false;
-      }
+    const first = await until(() => {
+      if (program.exitCode !== null) throw new Error(`It ended by itself: ${program.exitCode}`);
+      const seen = look(program, name);
+      return seen?.colours.length >= 6 && seen;
     }, 90);
-    check(playing, "it starts and plays");
+    check(first, "it starts and shows the test pattern");
     await sleep(3000);
-    const time = await ask("document.body.innerText.match(/0:0[1-9]|0:[1-5][0-9]/)?.[0]");
-    check(time, `the time moves (${time})`);
-    const state = await core("player_snapshot");
-    console.log(`  decoder ${state.hwdec}, error ${state.error}`);
-    picture(name);
-    const settingsKept = await core("config_get");
-    // Its own close button. Not taskkill: that also closes a hidden window of the toolkit's
-    // event loop, and the program then hangs.
-    core("window_close").catch(() => {});
+    check(look(program, name).print !== first.print, "the picture moves");
+    const { bar } = look(program, name, true);
+    check(light ? bar > 180 : bar > 10 && bar < 60, `its bars appear, in the right theme (${bar})`);
+    // As Alt+F4 would. Not taskkill: that also closes a hidden window of the toolkit's event
+    // loop, and the program then hangs.
+    onWindow(program, `[void](Get-Process -Id ${program.pid}).CloseMainWindow()`);
     const code = await Promise.race([ended, sleep(15_000, "still running")]);
-    check(code === 0, `its close button ends it (${code})`);
-    return settingsKept;
-  } catch (error) {
-    console.log(`  the program last said: ${said}; exit code ${program.exitCode}`);
-    picture(`${name}-failed`);
-    if (existsSync(log)) console.log(readFileSync(log, "utf8").split("\n").slice(-80).join("\n"));
-    throw error;
+    check(code === 0, `closing its window ends it (${code})`);
   } finally {
     if (program.exitCode === null) run("taskkill", ["/F", "/T", "/PID", String(program.pid)]);
+    if (existsSync(log)) console.log(readFileSync(log, "utf8").trim().replaceAll(/^/gm, "  log: "));
   }
 }
 
@@ -134,8 +134,8 @@ check(!readFileSync(exe).includes("VCRUNTIME140"), "it needs no C++ runtime to b
 check(run(exe, ["--version"]).stdout.includes(version), "it says its version");
 
 console.log("Use");
-const config = await play(exe, "installed", join(installed, "logs", "vihpluh.log"));
-if (older) check(config?.interface?.theme === "light", "the settings survived the update");
+// The light theme was chosen before the update.
+await play(exe, "installed", join(installed, "logs", "vihpluh.log"), Boolean(older));
 
 console.log("Uninstall");
 run(join(installed, "uninstall.exe"), ["/S"]);
@@ -148,8 +148,11 @@ const zip = join(files, "vihpluh-windows-x64-portable.zip");
 const tar = join(process.env.SystemRoot, "System32", "tar.exe");
 check(run(tar, ["-xf", zip, "-C", folder]).status === 0, "the zip unpacks");
 const portable = join(folder, `vihpluh-${version}-windows-x64-portable`);
-const portableLog = join(portable, "data", "logs", "vihpluh.log");
-const portableConfig = await play(join(portable, "vihpluh.exe"), "portable", portableLog);
-check(portableConfig?.interface?.theme !== "light", "it does not use the account's settings");
+// With its own settings, not the account's.
+await play(
+  join(portable, "vihpluh.exe"),
+  "portable",
+  join(portable, "data", "logs", "vihpluh.log"),
+);
 check(existsSync(join(portable, "data", "data")), "it keeps its files beside itself");
 console.log("Everything works.");
