@@ -1,0 +1,549 @@
+<!doctype html>
+<!-- {{…}} is filled in by vite.config.ts when the site is built. -->
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>vihpluh: a video player for Windows that stays out of your way</title>
+    <meta
+      name="description"
+      content="A free, open-source video player for Windows 10 and 11. Drag late subtitles into place, save settings per show, and do everything from the keyboard. Try it in your browser."
+    />
+    <link rel="canonical" href="https://chickenwings-0.github.io/vihpluh/" />
+    <link rel="icon" href="../src-tauri/icons/source.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="../src-tauri/icons/128x128@2x.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://chickenwings-0.github.io/vihpluh/" />
+    <meta property="og:title" content="vihpluh, a video player that stays out of your way" />
+    <meta
+      property="og:description"
+      content="Free and open source, for Windows 10 and 11. Try it in your browser."
+    />
+    <meta property="og:image" content="https://chickenwings-0.github.io/vihpluh/preview.jpg" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta property="og:image:alt" content="vihpluh playing a film, its subtitle panel open" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "vihpluh",
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "Windows 10, Windows 11",
+        "softwareVersion": "{{version}}",
+        "downloadUrl": "{{installer.url}}",
+        "releaseNotes": "{{notes}}",
+        "license": "https://github.com/ChickenWings-0/vihpluh/blob/main/LICENSE",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      }
+    </script>
+    <script>
+      // The app's colours follow this attribute; here it follows the system.
+      const root = document.documentElement;
+      const light = window.matchMedia("(prefers-color-scheme: light)");
+      const follow = () => {
+        root.dataset.theme = light.matches ? "light" : "dark";
+      };
+      light.addEventListener("change", follow);
+      follow();
+      root.classList.add("js");
+    </script>
+    <link rel="stylesheet" href="./page.css" />
+    <script type="module" src="./page.ts"></script>
+  </head>
+  <body>
+    <main>
+      <section id="try" class="wrap" aria-labelledby="headline">
+        <header class="masthead">
+          <a class="name" href="#try">
+            vihpluh
+          </a>
+          <nav aria-label="On GitHub">
+            <a href="https://github.com/ChickenWings-0/vihpluh/blob/main/docs/USER_GUIDE.md"
+              >User guide</a
+            >
+            <a href="https://github.com/ChickenWings-0/vihpluh">Source code</a>
+          </nav>
+        </header>
+
+        <div class="intro">
+          <h1 id="headline">
+            A video player that plays almost anything and stays out of your way.
+          </h1>
+          <div class="offer">
+            <p>Free and open source, for Windows 10 and 11. No ads, no account, no tracking.</p>
+            <div class="for-pc">
+              <p class="buttons">
+                <a class="button primary" href="{{installer.url}}" data-download
+                  >Download for Windows</a
+                >
+                <a class="button for-demo" href="./demo/" data-start>Try it here</a>
+              </p>
+              <p class="fine">
+                Version {{version}}, {{installer.megabytes}} MB. There is also a
+                <a href="{{portable.url}}" data-download>portable zip</a>.
+              </p>
+            </div>
+            <div class="for-phone">
+              <p class="buttons">
+                <button class="button primary" type="button" data-share>
+                  Send the link to your PC
+                </button>
+              </p>
+              <p class="fine">
+                It doesn't run on phones. On a Windows tablet,
+                <a href="{{installer.url}}">download it here</a>.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="stage" id="stage">
+          <picture>
+            <source
+              srcset="/stage-small-light.webp"
+              media="(width < 48rem) and (prefers-color-scheme: light)"
+              width="1280"
+              height="854"
+            />
+            <source
+              srcset="/stage-small-dark.webp"
+              media="(width < 48rem)"
+              width="1280"
+              height="854"
+            />
+            <source srcset="/stage-light.webp" media="(prefers-color-scheme: light)" />
+            <img
+              src="/stage-dark.webp"
+              alt="vihpluh playing a film"
+              width="1600"
+              height="800"
+              fetchpriority="high"
+            />
+          </picture>
+          <a class="start for-demo" href="./demo/" data-start>
+            <span class="button play">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" /></svg>
+              Try it here
+            </span>
+          </a>
+        </div>
+        <p class="under-stage for-demo" id="hint" role="status">
+          This is the real interface, running in your browser. Starting it loads about 4 MB. You can
+          drop a film of your own onto it, too: it stays on your computer.
+        </p>
+
+        <ul class="tries for-demo">
+          <li>
+            <button class="button" type="button" data-try="subtitles">Fix late subtitles</button>
+            <p>They come 1.7 seconds late. Drag the line under the sound to where the voice starts.</p>
+          </li>
+          <li>
+            <button class="button" type="button" data-try="voices">Make voices clearer</button>
+            <p>The equalizer is on. Pick Dialogue, or drag the bands yourself.</p>
+          </li>
+          <li>
+            <button class="button" type="button" data-try="series">Save it for the series</button>
+            <p>
+              The subtitles are yellow now. Choose “Save as…”, then press <kbd>N</kbd>: the next part
+              has them too.
+            </p>
+          </li>
+          <li>
+            <button class="button" type="button" data-try="keys">See every shortcut</button>
+            <p>They work here as well, as long as the film was the last thing you clicked.</p>
+          </li>
+        </ul>
+      </section>
+
+      <section id="features" class="wrap" aria-labelledby="features-title">
+        <h2 id="features-title">What it's good at</h2>
+
+        <article class="feature" data-crop="right">
+          <figure>
+            <video
+              poster="/clips/subtitles.webp"
+              width="1280"
+              height="854"
+              preload="none"
+              muted
+              loop
+              playsinline
+              aria-label="A subtitle that comes too late is dragged to where the voice starts."
+            >
+              <source src="/clips/subtitles.mp4" type="video/mp4" />
+            </video>
+            <button type="button" class="pause">Play</button>
+          </figure>
+          <div>
+            <h3>Late subtitles? Drag them into place.</h3>
+            <p>
+              vihpluh draws the sound above the lines. Drag a line to where the voice starts, and all
+              the others move with it. It works by ear, too: press <kbd>Ctrl+H</kbd> when the next
+              line begins.
+            </p>
+            <dl class="keys">
+              <div>
+                <dt><kbd>G</kbd> <kbd>H</kbd></dt>
+                <dd>a little earlier, a little later</dd>
+              </div>
+            </dl>
+          </div>
+        </article>
+
+        <article class="feature" data-crop="right">
+          <figure>
+            <video
+              poster="/clips/presets.webp"
+              width="1280"
+              height="854"
+              preload="none"
+              muted
+              loop
+              playsinline
+              aria-label="The settings are saved for the series. The next part opens with the same yellow subtitles."
+            >
+              <source src="/clips/presets.mp4" type="video/mp4" />
+            </video>
+            <button type="button" class="pause">Play</button>
+          </figure>
+          <div>
+            <h3>Set it up once per show.</h3>
+            <p>
+              Subtitle timing and style, the right audio track, the equalizer, the picture: save it
+              all for a series or a folder, and the next episode opens that way by itself.
+            </p>
+            <dl class="keys">
+              <div>
+                <dt><kbd>Ctrl+S</kbd></dt>
+                <dd>save for this show</dd>
+              </div>
+            </dl>
+          </div>
+        </article>
+
+        <article class="feature" data-crop="left">
+          <figure>
+            <video
+              poster="/clips/seekbar.webp"
+              width="1280"
+              height="854"
+              preload="none"
+              muted
+              loop
+              playsinline
+              aria-label="The pointer moves along the seek bar. A small picture shows each moment and its chapter, then a click jumps there."
+            >
+              <source src="/clips/seekbar.mp4" type="video/mp4" />
+            </video>
+            <button type="button" class="pause">Play</button>
+          </figure>
+          <div>
+            <h3>See where you're jumping to.</h3>
+            <p>
+              The seek bar is thick enough to hit, and shows the moment under the pointer with its
+              chapter. It can draw the sound as well, so you find the talking at a glance.
+            </p>
+            <dl class="keys">
+              <div>
+                <dt><kbd>Ctrl+B</kbd></dt>
+                <dd>bookmark this moment</dd>
+              </div>
+              <div>
+                <dt><kbd>PageDown</kbd></dt>
+                <dd>next bookmark or chapter</dd>
+              </div>
+            </dl>
+          </div>
+        </article>
+
+        <article class="feature" data-crop="right">
+          <figure>
+            <video
+              poster="/clips/equalizer.webp"
+              width="1280"
+              height="854"
+              preload="none"
+              muted
+              loop
+              playsinline
+              aria-label="In the equalizer, the ready-made curves Bass and Dialogue are picked, then one band is dragged down."
+            >
+              <source src="/clips/equalizer.mp4" type="video/mp4" />
+            </video>
+            <button type="button" class="pause">Play</button>
+          </figure>
+          <div>
+            <h3>Understand what they're saying.</h3>
+            <p>
+              Pick Dialogue, and voices come forward. Drag any of the ten bands if you know better.
+              Volume normalisation evens out whispers and explosions.
+            </p>
+            <dl class="keys">
+              <div>
+                <dt><kbd>E</kbd></dt>
+                <dd>equalizer on and off</dd>
+              </div>
+            </dl>
+          </div>
+        </article>
+
+        <article class="feature" data-crop="right">
+          <figure>
+            <video
+              poster="/clips/keyboard.webp"
+              width="1280"
+              height="854"
+              preload="none"
+              muted
+              loop
+              playsinline
+              aria-label="Keys jump forward, raise the volume, switch the subtitles to German, and speed the film up. Then a list of all shortcuts opens."
+            >
+              <source src="/clips/keyboard.mp4" type="video/mp4" />
+            </video>
+            <button type="button" class="pause">Play</button>
+          </figure>
+          <div>
+            <h3>Leave the mouse alone.</h3>
+            <p>
+              Every command can have a key, and every key can be changed. If your fingers know VLC or
+              mpv, switch to their keys in Settings.
+            </p>
+            <dl class="keys">
+              <div>
+                <dt><kbd>F1</kbd></dt>
+                <dd>all shortcuts</dd>
+              </div>
+              <div>
+                <dt><kbd>Ctrl+Shift+P</kbd></dt>
+                <dd>search every command</dd>
+              </div>
+            </dl>
+          </div>
+        </article>
+
+        <h3 class="also">Also in it</h3>
+        <dl class="more">
+          <div>
+            <dt>Nearly every format</dt>
+            <dd>
+              MKV, MP4, AVI, WebM, HEVC, AV1, HDR, FLAC, Opus, and SRT, ASS or PGS subtitles.
+              Whatever mpv plays, vihpluh plays.
+            </dd>
+          </div>
+          <div>
+            <dt>4K on the graphics card</dt>
+            <dd>Your graphics card does the decoding. If it can't, the processor takes over.</dd>
+          </div>
+          <div>
+            <dt>Links</dt>
+            <dd>Streams, internet radio, IPTV lists, and YouTube through yt-dlp.</dd>
+          </div>
+          <div>
+            <dt>A library</dt>
+            <dd>Folders, recent files and playlists open beside the film without stopping it.</dd>
+          </div>
+          <div>
+            <dt>Subtitles for a whole season</dt>
+            <dd>One click pairs a folder of subtitles with its episodes, even if the names differ.</dd>
+          </div>
+          <div>
+            <dt>Picture controls</dt>
+            <dd>Brightness, contrast, zoom, crop, rotation, HDR tone mapping and shaders.</dd>
+          </div>
+          <div>
+            <dt>A small window on top</dt>
+            <dd>Press <kbd>Ctrl+P</kbd> and keep watching while you do something else.</dd>
+          </div>
+          <div>
+            <dt>Portable</dt>
+            <dd>One version needs no installing and keeps everything beside itself.</dd>
+          </div>
+          <div>
+            <dt>Your colours</dt>
+            <dd>Dark, light, and any accent colour.</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section id="safe" class="wrap split" aria-labelledby="safe-title">
+        <div>
+          <h2 id="safe-title">Is it safe?</h2>
+          <p>
+            When you first open it, Windows says it protected your PC. It says that about programs
+            that few people have installed yet. vihpluh is new, and it isn't signed with a paid
+            certificate, so every new version starts from zero.
+          </p>
+          <p>To go on, choose <b>More info</b>, then <b>Run anyway</b>.</p>
+          <p>
+            Edge can stop the download for the same reason. In its list of downloads, choose
+            <b>…</b> beside the file, then <b>Keep</b>.
+          </p>
+        </div>
+        <div class="checks">
+          <div class="for-pc">
+            <h3>Check that you got the right file</h3>
+            <p>
+              Open PowerShell and paste this. It answers <b>True</b> if the installer in your
+              Downloads folder is the one GitHub published.
+            </p>
+            <div class="copy">
+              <code id="check"
+                >(Get-FileHash ~\Downloads\vihpluh-windows-x64-setup.exe).Hash -eq
+                "{{installer.sha256}}"</code
+              >
+              <button type="button" class="button" data-copy="check">Copy</button>
+            </div>
+            <p class="fine">SHA-256 of the portable zip: <code>{{portable.sha256}}</code></p>
+          </div>
+
+          <h3>See what's in it</h3>
+          <p>
+            <a href="https://github.com/ChickenWings-0/vihpluh">All the code</a> is public, and
+            <a href="https://github.com/ChickenWings-0/vihpluh/actions/workflows/release.yml"
+              >GitHub builds the download from it</a
+            >, not somebody's own computer. Before a version comes out, it is installed, started and
+            removed again on a clean Windows there.
+          </p>
+
+          <h3>Know what it sends</h3>
+          <p>
+            Nothing about you. vihpluh goes online only for what you ask it to do: open a link, look for
+            an update, download yt-dlp. WebView2, the part of Windows that draws its window, makes a few
+            connections to Microsoft by itself.
+            <a href="https://github.com/ChickenWings-0/vihpluh/blob/main/SECURITY.md#network"
+              >The full list</a
+            >
+          </p>
+
+          <h3>Read the licences</h3>
+          <p>
+            vihpluh's own code is under the MIT licence. The Windows download contains mpv and FFmpeg,
+            so as a whole it is under the GNU GPL, version 3 or later.
+            <a
+              href="https://github.com/ChickenWings-0/vihpluh/blob/main/THIRD_PARTY_NOTICES.md"
+              >Everything that's inside</a
+            >
+          </p>
+        </div>
+      </section>
+
+      <section id="shortcuts" class="wrap split" aria-labelledby="shortcuts-title">
+        <div>
+          <h2 id="shortcuts-title">Shortcuts</h2>
+          <p>The ones you'll want first. In the app, <kbd>F1</kbd> shows them all.</p>
+          <fieldset class="layouts">
+            <legend>Show the keys of</legend>
+            <label><input type="radio" name="layout" value="vihpluh" checked /> vihpluh</label>
+            <label><input type="radio" name="layout" value="vlc" /> VLC style</label>
+            <label><input type="radio" name="layout" value="mpv" /> mpv style</label>
+          </fieldset>
+        </div>
+        <div>
+          <div class="tables" data-layout="vihpluh">{{shortcuts.vihpluh}}</div>
+          <div class="tables" data-layout="vlc">{{shortcuts.vlc}}</div>
+          <div class="tables" data-layout="mpv">{{shortcuts.mpv}}</div>
+        </div>
+      </section>
+
+      <section id="questions" class="wrap split" aria-labelledby="questions-title">
+        <div>
+          <h2 id="questions-title">Questions</h2>
+          <p>
+            Something else, or something that doesn't work?
+            <a href="https://github.com/ChickenWings-0/vihpluh/issues">Write it down on GitHub.</a>
+          </p>
+        </div>
+        <div class="answers">
+          <div>
+            <h3>How do I update it?</h3>
+            <p>
+              “Check for updates” in the ☰ menu says whether there is a new version. Settings can
+              make it look once a day. Run the new installer over the old version; your settings and
+              library stay.
+            </p>
+          </div>
+          <div>
+            <h3>How do I remove it?</h3>
+            <p>
+              In Windows' settings, under Apps. Your settings and library stay behind in
+              <code>%APPDATA%\vihpluh</code> and <code>%LOCALAPPDATA%\vihpluh</code>. Delete those
+              two folders if you don't want them.
+            </p>
+          </div>
+          <div>
+            <h3>Can I use it without installing?</h3>
+            <p>
+              Yes. Unpack the <a href="{{portable.url}}" data-download>portable zip</a> anywhere, even
+              on a USB stick. It keeps everything in its own <code>data</code> folder.
+            </p>
+          </div>
+          <div>
+            <h3>Does it play YouTube?</h3>
+            <p>
+              Yes, live streams too. Press <kbd>Ctrl+N</kbd> and paste the link. That needs yt-dlp, a
+              separate free program. vihpluh offers to download it the first time, about 70 MB.
+            </p>
+          </div>
+          <div>
+            <h3>What does it need?</h3>
+            <p>
+              Windows 10 or 11 on a 64-bit PC with an Intel or AMD processor. Administrator rights
+              aren't needed.
+            </p>
+          </div>
+          <div>
+            <h3>Is there a version for Linux or Mac?</h3>
+            <p>
+              Linux is in the works: it builds, but shows no picture yet. A Mac version isn't
+              planned.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="wrap">
+      <div class="credits">
+        <p>
+          <a href="https://mpv.io">mpv</a> and <a href="https://ffmpeg.org">FFmpeg</a> do the playing.
+          The look follows
+          <a href="https://youtu.be/ERFeOgqk324">Juxtopposed's redesign of VLC</a>.
+        </p>
+        <p>
+          The film is <i>Sintel</i>, © copyright Blender Foundation |
+          <a href="https://www.sintel.org">www.sintel.org</a>, used under
+          <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. It is shortened here,
+          and shown inside vihpluh's interface.
+        </p>
+        <p>
+          vihpluh has nothing to do with VideoLAN, the makers of VLC. This page sets no cookies and
+          loads nothing from other sites.
+        </p>
+      </div>
+    </footer>
+
+    <aside class="next" id="next" role="status" hidden>
+      <p>
+        <b>Your download has started.</b> Windows will say it protected your PC: choose
+        <b>More info</b>, then <b>Run anyway</b>. <a href="#safe">Why?</a>
+      </p>
+      <button type="button" class="button">Close</button>
+    </aside>
+
+    <div class="bar">
+      <a class="name" href="#try">vihpluh</a>
+      <nav aria-label="On this page">
+        <a class="chapter" href="#try"><span></span>Try it</a>
+        <a class="chapter" href="#features"><span></span>Features</a>
+        <a class="chapter" href="#safe"><span></span>Is it safe?</a>
+        <a class="chapter" href="#shortcuts"><span></span>Shortcuts</a>
+        <a class="chapter" href="#questions"><span></span>Questions</a>
+      </nav>
+      <a class="button primary for-pc" href="{{installer.url}}" data-download>Download</a>
+      <button class="button primary for-phone" type="button" data-share>Send to your PC</button>
+    </div>
+  </body>
+</html>

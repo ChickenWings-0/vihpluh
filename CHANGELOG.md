@@ -52,6 +52,8 @@ Windows 11; on Linux the video picture is still missing.
   extract it into a folder instead of into file names containing `\`.
 
 ### Development
+- The project has a page of its own, in `site/`: what vihpluh does, with the real interface to try in the
+  browser. GitHub Pages serves it, and each release rebuilds it.
 - Releases: the installer and the portable zip also come under names without a version, so a link to the
   latest one never breaks. The release workflow installs, starts, and uninstalls them on a fresh Windows
   before it drafts the release, and the Windows installer names its publisher.

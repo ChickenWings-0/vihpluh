@@ -119,7 +119,9 @@ config, presets, playlists, databases, caches, or media names.
 | `pnpm tauri dev` | Runs the app with hot reload, with `VIHPLUH_HOME=./.local`. |
 | `pnpm tauri build` | Release bundle: NSIS installer (Windows) in `src-tauri/target/release/bundle/nsis/`, RPM (Fedora) in `…/bundle/rpm/`. |
 | `pnpm package:portable` | Windows, after `pnpm tauri build`: `vihpluh-<version>-windows-x64-portable.zip` + `.sha256` in `…/bundle/portable/`. |
-| `pnpm check` | `biome check .` + `tsc --noEmit` + `vitest run`. |
+| `pnpm check` | `biome check .` + `tsc --noEmit` + `vitest run`, for the app and for `site/`. |
+| `pnpm site` | The project's public page with its live demo, on <http://127.0.0.1:1430>. The release it names is made up. |
+| `pnpm site:build` | The page as it is published, in `site/dist/`: asks GitHub for the latest release. With `--mode sample` the release is made up here too. |
 | `pnpm gen:bindings` | Regenerates `src/ipc/bindings/` from the Rust types (runs the ts-rs export tests). |
 | `pnpm gen:notices` | Regenerates `THIRD_PARTY_NOTICES.md` from `cargo metadata` and `pnpm licenses`. Run after changing dependencies. |
 | `pnpm fetch:libmpv` | Windows: downloads and verifies the pinned libmpv into `src-tauri/lib/`. |
@@ -266,6 +268,21 @@ The test checks that every Rust key has a schema entry and vice versa, that ever
    wrappers.
 6. **Capability.** Commands are reachable only if they are allowed for the main window in
    `src-tauri/capabilities/`; keep the surface narrow (see [SECURITY](SECURITY.md#hardening)).
+7. **Demo.** Answer the command in `site/demo/core.ts` as well, or say there that only the app can do it.
+   `pnpm check` names every command that has no answer.
+
+### 4.4 Change the public page
+
+`site/` holds the page and its live demo. The demo is the app's own interface: `site/vite.config.ts` puts
+`site/demo/transport.ts` in the place of `src/ipc/transport.ts`, and `site/demo/core.ts` answers what the
+Rust core would, with a `<video>` element for mpv. Work on it with `pnpm site`.
+
+- Version, size, checksum, and the shortcut tables are filled in when the page is built, from the latest
+  GitHub release and the shipped keymaps. Never write them into the page.
+- `.github/workflows/site.yml` publishes the page when `main` changes and when a release is published.
+- The page loads nothing from other sites and sets no cookies.
+- `public/` holds the film (*Sintel*, © Blender Foundation, CC BY 3.0: keep the credit at the end of the
+  page) and stills and clips recorded from the demo. Record them again when the interface changes visibly.
 
 ---
 
@@ -287,7 +304,7 @@ pnpm check
    playback is tested with real files covering what it touches — for example 4K HEVC HDR10 with several
    audio and subtitle tracks, AV1, a baseline 1080p H.264 MP4, styled ASS subtitles, bitmap (PGS)
    subtitles, a season folder with external subtitles, and a tagged FLAC album. Keep them in
-   `test-media/` (gitignored); media never enters the repo.
+   `test-media/` (gitignored); test media never enters the repo.
 3. A new action, setting, or shortcut is in its schema **and** in KEYBINDS_AND_CONFIG.
 4. Platform-sensitive changes (video surface, window, hwdec, paths) say in the commit body which of
    Windows / Fedora-Wayland / Fedora-X11 were actually tested. Untested platforms are named as untested.

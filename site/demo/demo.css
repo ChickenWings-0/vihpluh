@@ -1,0 +1,34 @@
+@import "../../src/styles/base.css";
+@source "../../src";
+
+:root {
+  background: var(--video-bg);
+}
+
+/* The picture lies under the interface, as mpv's window does in the app. */
+.picture {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: #000;
+}
+
+.picture video {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  max-width: none;
+  object-fit: fill;
+}
+
+.subtitle {
+  position: absolute;
+  right: 3%;
+  left: 3%;
+  text-align: center;
+  text-wrap: balance;
+  line-height: 1.25;
+  white-space: pre-line;
+  paint-order: stroke fill;
+}

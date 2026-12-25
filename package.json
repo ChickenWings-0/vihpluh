@@ -7,11 +7,13 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "check": "biome check . && tsc --noEmit && vitest run",
+    "check": "biome check . && tsc --noEmit && vitest run && vitest run --config site/vite.config.ts",
     "gen:bindings": "node scripts/gen-bindings.mjs",
     "fetch:libmpv": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/fetch-libmpv.ps1",
     "gen:notices": "node scripts/gen-notices.mjs",
     "package:portable": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-portable.ps1",
+    "site": "vite --config site/vite.config.ts",
+    "site:build": "vite build --config site/vite.config.ts",
     "tauri": "node scripts/tauri.mjs"
   },
   "dependencies": {
@@ -36,6 +38,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
     "jsdom": "^31.0.0",
+    "smol-toml": "^1.9.1",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
     "vite": "^8.3.8",

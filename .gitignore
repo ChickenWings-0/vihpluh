@@ -1,6 +1,7 @@
 # --- Build output ---
-/node_modules/
+node_modules/
 /dist/
+/site/dist/
 /src-tauri/target/
 /src-tauri/gen/schemas/
 

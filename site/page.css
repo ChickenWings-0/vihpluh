@@ -1,0 +1,790 @@
+/* The page around the demo. Colours, radii and fonts are the app's own. */
+@import "../src/styles/tokens.css";
+
+:root {
+  color-scheme: dark;
+  --page: 75rem;
+  --gutter: clamp(1rem, 4vw, 2.5rem);
+  --bar: 3.5rem;
+  --font-display: "Segoe UI Variable Display", var(--font-ui);
+  scroll-padding-bottom: calc(var(--bar) + 1.5rem);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    scroll-behavior: smooth;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-slow: 0ms;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+body {
+  padding-bottom: var(--bar);
+  background: var(--bg-base);
+  color: var(--text-secondary);
+  font: 400 1.0625rem / 1.6 var(--font-ui);
+  -webkit-text-size-adjust: 100%;
+}
+
+.wrap {
+  width: min(100% - 2 * var(--gutter), var(--page));
+  margin-inline: auto;
+}
+
+/* ── Words ─────────────────────────────────────────────────────────────────── */
+
+h1,
+h2,
+h3,
+dt,
+b,
+caption {
+  color: var(--text-primary);
+}
+
+h1,
+h2 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(2.25rem, 1.4rem + 3.4vw, 3.75rem);
+  line-height: 1.08;
+}
+
+h2 {
+  font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem);
+  line-height: 1.15;
+}
+
+h3 {
+  margin-bottom: 0.25rem;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+p,
+dd {
+  text-wrap: pretty;
+}
+
+h2 + p,
+p + p {
+  margin-top: 1rem;
+}
+
+b {
+  font-weight: 600;
+}
+
+a {
+  color: var(--text-primary);
+  text-decoration-color: var(--text-muted);
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  color: var(--accent-text);
+  text-decoration-color: currentcolor;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-control);
+}
+
+.fine {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+code,
+kbd {
+  font-family: var(--font-mono);
+}
+
+code {
+  overflow-wrap: anywhere;
+  font-size: 0.875em;
+}
+
+kbd {
+  display: inline-block;
+  padding: 0.2em 0.45em;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--bg-raised);
+  color: var(--text-secondary);
+  font-size: 0.75em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* ── Buttons ───────────────────────────────────────────────────────────────── */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.25rem 1.125rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--bg-raised);
+  color: var(--text-primary);
+  font: 600 1rem / 1.3 var(--font-ui);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.button:active {
+  background: var(--bg-active);
+}
+
+.button.primary {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.button.primary:hover {
+  background: var(--accent-hover);
+}
+
+.button.primary:active {
+  background: var(--accent-active);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+/* A phone cannot run the download, and the demo needs a mouse and some room. */
+.for-phone,
+html:not(.js) :is(.pause, .tries, [data-copy], .layouts) {
+  display: none;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .for-phone {
+    display: revert;
+  }
+
+  .button.for-phone {
+    display: inline-flex;
+  }
+
+  :root .for-pc {
+    display: none;
+  }
+}
+
+@media (hover: none) and (pointer: coarse), (width < 48rem) {
+  :root .for-demo {
+    display: none;
+  }
+}
+
+/* ── Top ───────────────────────────────────────────────────────────────────── */
+
+.masthead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  padding-block: 1.25rem;
+}
+
+.masthead nav {
+  display: flex;
+  gap: 1.5rem;
+}
+
+.masthead nav a {
+  color: var(--text-secondary);
+  font-size: 0.9375rem;
+  text-decoration: none;
+}
+
+.masthead nav a:hover {
+  color: var(--text-primary);
+  text-decoration: underline;
+}
+
+.name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  color: var(--text-primary);
+  font: 600 1.125rem / 1 var(--font-display);
+  text-decoration: none;
+}
+
+.name:hover {
+  color: var(--text-primary);
+}
+
+.name::before {
+  width: 1.75rem;
+  aspect-ratio: 1;
+  background: url("../src-tauri/icons/source.svg") center / contain;
+  content: "";
+}
+
+.intro {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  align-items: end;
+  gap: 1.5rem 3.5rem;
+  padding-block: clamp(1.25rem, 3vw, 2.25rem) clamp(1.75rem, 3vw, 2.25rem);
+}
+
+.offer .buttons {
+  margin-top: 1.25rem;
+}
+
+.offer .fine {
+  margin-top: 0.75rem;
+}
+
+/* The demo, or its still picture until it is started. */
+.stage {
+  position: relative;
+  scroll-margin-top: 1rem;
+  aspect-ratio: 2;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-surface);
+  background: var(--video-bg);
+}
+
+.stage img,
+.stage iframe {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.stage[data-live] {
+  aspect-ratio: auto;
+  /* All of the player, and the hint below it, have to fit above the bar. */
+  height: min(
+    100svh -
+    var(--bar) -
+    5rem,
+    max(27rem, min(100vw - 2 * var(--gutter), var(--page)) / 2)
+  );
+}
+
+.stage iframe {
+  opacity: 0;
+  transition: opacity var(--dur-slow) var(--ease-out);
+}
+
+.stage iframe[data-ready] {
+  opacity: 1;
+}
+
+/* All of the picture starts it; the button says so. */
+.start {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding-right: 30%;
+  text-decoration: none;
+}
+
+.play {
+  gap: 0.75rem;
+  min-height: 3.75rem;
+  padding-inline: 1.25rem 1.75rem;
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-floating);
+  font-size: 1.25rem;
+}
+
+.start:hover .play {
+  background: var(--bg-hover);
+}
+
+.play svg {
+  width: 1.75rem;
+  fill: var(--accent);
+}
+
+.start:focus-visible {
+  outline-offset: -4px;
+}
+
+.stage[data-live] .start {
+  visibility: hidden;
+}
+
+.under-stage {
+  margin-top: 0.75rem;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.tries {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.5rem;
+  margin-top: 2.25rem;
+  padding: 0;
+  list-style: none;
+}
+
+.tries .button {
+  width: 100%;
+}
+
+.tries p {
+  margin-top: 0.625rem;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+/* ── Sections ──────────────────────────────────────────────────────────────── */
+
+section + section {
+  margin-top: clamp(4rem, 9vw, 7rem);
+  padding-top: clamp(3rem, 6vw, 4.5rem);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  gap: 2rem 4rem;
+}
+
+.feature {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+  align-items: center;
+  gap: 1.5rem clamp(2rem, 5vw, 4rem);
+  margin-top: clamp(2.5rem, 6vw, 4.5rem);
+}
+
+.feature h3 {
+  margin-bottom: 1rem;
+  font: 600 clamp(1.375rem, 1.1rem + 0.9vw, 1.75rem) / 1.2 var(--font-display);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.feature figure {
+  position: relative;
+}
+
+.feature video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-surface);
+  background: var(--video-bg);
+  object-fit: cover;
+}
+
+.pause {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  padding: 0.375rem 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: 400 0.875rem / 1.4 var(--font-ui);
+  cursor: pointer;
+}
+
+.pause:hover {
+  color: var(--text-primary);
+}
+
+.keys {
+  display: grid;
+  gap: 0.375rem;
+  margin-top: 1.25rem;
+  font-size: 0.9375rem;
+}
+
+.keys > div {
+  display: flex;
+  align-items: baseline;
+  gap: 0.625rem;
+}
+
+.keys dt {
+  white-space: nowrap;
+}
+
+.also {
+  margin-top: clamp(4rem, 8vw, 6rem);
+  font-size: 1.375rem;
+}
+
+.more {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.75rem clamp(1.5rem, 4vw, 3.5rem);
+  margin-top: 1.5rem;
+  font-size: 1rem;
+}
+
+.more dt {
+  font-weight: 600;
+}
+
+/* ── Safety ────────────────────────────────────────────────────────────────── */
+
+.checks h3:not(:first-child) {
+  margin-top: 2rem;
+}
+
+.copy {
+  display: flex;
+  align-items: stretch;
+  margin-block: 1rem 0.625rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--bg-surface);
+}
+
+.copy code {
+  flex: 1;
+  padding: 0.75rem 1rem;
+  color: var(--text-primary);
+}
+
+.copy .button {
+  flex: none;
+  width: 5.5rem;
+  border-width: 0 0 0 1px;
+  border-radius: 0;
+}
+
+/* ── Shortcuts ─────────────────────────────────────────────────────────────── */
+
+.layouts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-top: 1.5rem;
+  padding: 0;
+  border: 0;
+}
+
+.layouts legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.layouts label {
+  position: relative;
+  padding: 0.375rem 0.875rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+
+.layouts label:hover {
+  background: var(--bg-hover);
+}
+
+.layouts label:has(:checked) {
+  border-color: var(--accent);
+  background: var(--accent-muted);
+  color: var(--text-primary);
+}
+
+.layouts label:has(:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.layouts input {
+  position: absolute;
+  opacity: 0;
+}
+
+.tables {
+  display: none;
+  columns: 2;
+  gap: 3rem;
+}
+
+section:not(:has(input:checked:not([value="vihpluh"]))) .tables[data-layout="vihpluh"],
+section:has([value="vlc"]:checked) .tables[data-layout="vlc"],
+section:has([value="mpv"]:checked) .tables[data-layout="mpv"] {
+  display: block;
+}
+
+.tables table {
+  width: 100%;
+  margin-bottom: 1.75rem;
+  border-collapse: collapse;
+  break-inside: avoid;
+  font-size: 0.9375rem;
+}
+
+.tables caption {
+  padding-bottom: 0.375rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.tables :is(th, td) {
+  padding: 0.3125rem 0;
+  border-top: 1px solid var(--border-subtle);
+  font-weight: 400;
+  text-align: left;
+}
+
+.tables td {
+  color: var(--text-muted);
+  text-align: right;
+}
+
+/* ── Questions, end of the page ────────────────────────────────────────────── */
+
+.answers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2rem 3rem;
+  font-size: 1rem;
+}
+
+footer {
+  margin-top: clamp(4rem, 9vw, 7rem);
+  padding-block: 2rem 3rem;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 0.9375rem;
+}
+
+.credits {
+  max-width: 46rem;
+}
+
+/* ── The bar: the page's own seek bar, its sections as chapters ────────────── */
+
+.bar {
+  position: fixed;
+  z-index: 10;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  height: var(--bar);
+  padding-inline: 1rem 0.625rem;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+}
+
+.bar nav {
+  display: flex;
+  flex: 1;
+  gap: 3px;
+  min-width: 0;
+}
+
+.chapter {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.25rem;
+  min-width: 0;
+  height: 2.75rem;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chapter:hover,
+.chapter[aria-current] {
+  color: var(--text-primary);
+}
+
+.chapter span {
+  display: block;
+  height: 0.375rem;
+  overflow: hidden;
+  background: var(--track);
+  transition: height var(--dur-fast) var(--ease-out);
+}
+
+.chapter:hover span {
+  height: 0.625rem;
+}
+
+.chapter:first-child span {
+  border-radius: var(--radius-control) 0 0 var(--radius-control);
+}
+
+.chapter:last-child span {
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
+}
+
+.chapter span::after {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  content: "";
+  transform: scaleX(var(--played, 0));
+  transform-origin: left;
+}
+
+.bar .button {
+  min-height: 2.25rem;
+  font-size: 0.9375rem;
+}
+
+/* Shown where the eyes are right after the click. */
+.next {
+  position: fixed;
+  z-index: 10;
+  right: 0.625rem;
+  bottom: calc(var(--bar) + 0.625rem);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: min(30rem, 100% - 1.25rem);
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-surface);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-floating);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.next[hidden] {
+  display: none;
+}
+
+/* ── Small windows and phones ──────────────────────────────────────────────── */
+
+@media (width < 60rem) {
+  .intro,
+  .split,
+  .feature {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .intro {
+    align-items: start;
+  }
+
+  .tries,
+  .more {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* The words first, then the clip they are about. */
+  .feature figure {
+    order: 1;
+    margin-bottom: 1.75rem;
+  }
+}
+
+@media (width < 48rem) {
+  .more,
+  .answers {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tables {
+    columns: 1;
+  }
+
+  .stage {
+    aspect-ratio: 3 / 2;
+  }
+
+  /* The whole window would be too small to read: the half that matters. */
+  .feature video {
+    aspect-ratio: 3 / 4;
+  }
+
+  [data-crop="left"] video {
+    object-position: 22% center;
+  }
+
+  [data-crop="right"] video {
+    object-position: right center;
+  }
+
+  .copy {
+    flex-direction: column;
+  }
+
+  .copy .button {
+    width: auto;
+    border-width: 1px 0 0;
+  }
+
+  /* No room to tap a section here, so only how far along the page is. */
+  .bar {
+    justify-content: space-between;
+    border-top: 0;
+  }
+
+  .bar nav {
+    display: none;
+  }
+
+  .bar::before {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 4px;
+    background: linear-gradient(
+      90deg,
+      var(--accent) calc(var(--read, 0) * 100%),
+      var(--track) calc(var(--read, 0) * 100%)
+    );
+    content: "";
+  }
+}

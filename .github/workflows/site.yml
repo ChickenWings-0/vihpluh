@@ -1,0 +1,88 @@
+name: Site
+
+# Publishes site/ on https://chickenwings-0.github.io/vihpluh/. The page names the latest
+# release with its size and checksum, so it is built again when one is published.
+on:
+  push:
+    branches: [main]
+    paths:
+      - site/**
+      - src/**
+      - src-tauri/icons/**
+      - src-tauri/resources/**
+      - package.json
+      - pnpm-lock.yaml
+      - .github/workflows/site.yml
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.release.outputs.ready }}
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      # A release starts this at its tag; the page is always the one on main.
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      # Releases before 0.2.0 lack the files the page links to.
+      - name: Look for the latest release's files
+        id: release
+        run: |
+          if gh release view --json assets --jq '.assets[].name' | grep -qx vihpluh-windows-x64-setup.exe; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build the site
+        if: steps.release.outputs.ready
+        run: pnpm site:build
+
+      # GitHub counts downloads, so this is done once per release.
+      - name: The page's links give the files it describes
+        if: steps.release.outputs.ready && github.event_name == 'release'
+        run: |
+          for link in $(grep -oE 'https://github\.com/[^"]+/releases/download/[^"]+' site/dist/index.html | sort -u); do
+            sum=$(curl --fail --silent --show-error --location "$link" | sha256sum | cut -d ' ' -f 1)
+            grep -q "$sum" site/dist/index.html || { echo "$link has the checksum $sum"; exit 1; }
+          done
+
+      - uses: actions/upload-pages-artifact@v5
+        if: steps.release.outputs.ready
+        with:
+          path: site/dist
+
+  publish:
+    name: Publish
+    needs: build
+    if: needs.build.outputs.ready
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: publish
