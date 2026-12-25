@@ -35,7 +35,8 @@ function animateMargin(target: number, reduceMotion: boolean) {
   }
   const start = performance.now();
   const step = (now: number) => {
-    const t = Math.min(1, (now - start) / ANIMATION_MS);
+    // A frame's own time can lie before the moment it was asked for.
+    const t = Math.min(1, Math.max(0, now - start) / ANIMATION_MS);
     // --ease-out: cubic-bezier(0.2, 0, 0, 1) ≈ easeOutCubic for this purpose.
     const eased = 1 - (1 - t) ** 3;
     currentRight = from + (target - from) * eased;
