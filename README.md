@@ -40,8 +40,8 @@ Get the latest build from **[GitHub Releases](https://github.com/ChickenWings-0/
 
 | Download | For |
 |---|---|
-| [`vihpluh-windows-x64-setup.exe`](https://github.com/ChickenWings-0/vihpluh/releases/latest/download/vihpluh-windows-x64-setup.exe) | **Windows installer** (10 / 11, x64). Installs for the current user, no administrator rights needed, and adds "Open with" for common video, audio, and playlist types. |
-| [`vihpluh-windows-x64-portable.zip`](https://github.com/ChickenWings-0/vihpluh/releases/latest/download/vihpluh-windows-x64-portable.zip) | **Windows portable** (10 / 11, x64). Unzip anywhere, even a USB stick; settings, library, and cache stay in a `data` folder beside the executable. |
+| [**Installer**](https://github.com/ChickenWings-0/vihpluh/releases/latest), the file ending in `setup.exe` | Windows 10 / 11, x64. Installs for the current user, no administrator rights needed, and adds "Open with" for common video, audio, and playlist types. |
+| [**Portable zip**](https://github.com/ChickenWings-0/vihpluh/releases/latest), the file ending in `portable.zip` | Windows 10 / 11, x64. Unzip anywhere, even a USB stick; settings, library, and cache stay in a `data` folder beside the executable. |
 
 The WebView2 runtime is part of Windows 11 and Windows 10 1803+; if it is missing,
 `winget install --id Microsoft.EdgeWebView2Runtime`. Fedora has no prebuilt package yet: build it

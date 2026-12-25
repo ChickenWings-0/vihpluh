@@ -31,8 +31,8 @@ Download either package from [GitHub Releases](https://github.com/ChickenWings-0
 
 | Package | What it does |
 |---|---|
-| `vihpluh-windows-x64-setup.exe` | Per-user installer (no administrator rights). Installs `vihpluh.exe` with `libmpv-2.dll` beside it and registers "Open with" for common video, audio, and playlist types. |
-| `vihpluh-windows-x64-portable.zip` | Unzip anywhere (a USB stick works). It contains an empty file named `portable`, so every setting and cache stays in a `data` folder next to the executable. |
+| Installer (`…setup.exe`) | Per-user installer (no administrator rights). Installs `vihpluh.exe` with `libmpv-2.dll` beside it and registers "Open with" for common video, audio, and playlist types. |
+| Portable (`…portable.zip`) | Unzip anywhere (a USB stick works). It contains an empty file named `portable`, so every setting and cache stays in a `data` folder next to the executable. |
 
 The WebView2 runtime is part of Windows 11 and Windows 10 1803+. If it is missing:
 `winget install --id Microsoft.EdgeWebView2Runtime`.
