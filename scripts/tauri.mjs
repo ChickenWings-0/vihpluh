@@ -14,6 +14,9 @@ const env = { ...process.env };
 if (args[0] === "dev" && !env.VIHPLUH_HOME) {
   env.VIHPLUH_HOME = join(root, ".local");
 }
+// MSVC builds would need Microsoft's C++ runtime, which a fresh Windows does not have: this
+// makes tauri-build link it in. No effect with the GNU toolchain or on Linux.
+if (args[0] === "build") env.STATIC_VCRUNTIME ??= "true";
 
 const child = spawn(process.execPath, [cli, ...args], { cwd: root, env, stdio: "inherit" });
 child.on("exit", (code, signal) => {

@@ -13,6 +13,8 @@ fn main() {
         _ => link_libmpv_pkg_config(),
     }
 
+    // Read by tauri-build, which does not tell Cargo about it (set in scripts/tauri.mjs).
+    println!("cargo:rerun-if-env-changed=STATIC_VCRUNTIME");
     tauri_build::build();
 }
 

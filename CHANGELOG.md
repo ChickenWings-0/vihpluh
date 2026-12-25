@@ -48,6 +48,7 @@ Windows 11; on Linux the video picture is still missing.
 - Releases: the installer and the portable zip also come under names without a version, so a link to the
   latest one never breaks. The release workflow installs, starts, and uninstalls them on a fresh Windows
   before it drafts the release, and the Windows installer names its publisher.
+- Windows release builds made with MSVC no longer need Microsoft's C++ runtime to be installed.
 - Windows builds in GitHub Actions: `pnpm fetch:libmpv` and `pnpm package:portable` no longer stop
   with "Get-FileHash is not recognized" when started from PowerShell 7. SHA-256 and the zip are now
   made through .NET directly, so neither script depends on a PowerShell module.
