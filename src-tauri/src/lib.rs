@@ -337,6 +337,7 @@ macro_rules! commands {
             ipc::commands::window::window_pip_resize,
             ipc::commands::window::window_pip_refit,
             ipc::commands::window::window_set_always_on_top,
+            ipc::commands::window::window_set_chrome_hidden,
             ipc::commands::window::window_minimize,
             ipc::commands::window::window_toggle_maximize,
             ipc::commands::window::window_close,

@@ -1,4 +1,5 @@
-//! Windows side of `platform::taskbar`: `ITaskbarList3` thumbnail buttons on the main window.
+//! Windows side of `platform::taskbar`: `ITaskbarList3` thumbnail buttons on the main window,
+//! and the mark that keeps the taskbar behind it.
 //!
 //! The buttons can only be added once the shell has created the window's taskbar button; it
 //! announces that with the registered `TaskbarButtonCreated` message (again after Explorer
@@ -38,6 +39,7 @@ struct Toolbar {
     created_message: u32,
     added: Cell<bool>,
     playing: Cell<bool>,
+    covered: Cell<bool>,
     on_click: Box<dyn Fn(MediaCommand)>,
 }
 
@@ -81,6 +83,7 @@ pub fn install(window: &tauri::WebviewWindow, on_click: Box<dyn Fn(MediaCommand)
             created_message: RegisterWindowMessageW(w!("TaskbarButtonCreated")),
             added: Cell::new(false),
             playing: Cell::new(false),
+            covered: Cell::new(false),
             on_click,
         }
     };
@@ -99,6 +102,24 @@ pub fn set_playing(playing: bool) {
             if toolbar.playing.replace(playing) != playing {
                 toolbar.update_toggle();
             }
+        }
+    });
+}
+
+/// https://learn.microsoft.com/windows/win32/api/shobjidl_core/nf-shobjidl_core-itaskbarlist2-markfullscreenwindow
+pub fn set_covered(covered: bool) {
+    TOOLBAR.with(|slot| {
+        let guard = slot.borrow();
+        let Some(toolbar) = guard.as_ref() else { return };
+        // Setting it again is not redundant: the toolkit clears the mark when the window
+        // leaves fullscreen. Clearing one that was never set is.
+        if !toolbar.covered.replace(covered) && !covered {
+            return;
+        }
+        // SAFETY: `list` is a live COM object used on its own thread; the window is ours.
+        match unsafe { toolbar.list.MarkFullscreenWindow(hwnd(toolbar.window), covered) } {
+            Ok(()) => tracing::debug!(covered, "taskbar: behind the window"),
+            Err(err) => tracing::debug!("taskbar: could not change its place: {err}"),
         }
     });
 }

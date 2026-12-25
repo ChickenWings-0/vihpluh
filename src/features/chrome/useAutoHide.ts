@@ -1,6 +1,8 @@
 /** Wires the `AutoHide` controller to the stores and to pointer movement. */
 import { useEffect, useRef } from "react";
+import { windowSetChromeHidden } from "@/ipc/commands";
 import { useConfig } from "@/stores/config";
+import { reportError } from "@/stores/osd";
 import { usePlayer } from "@/stores/player";
 import { isHeld, useUiStore } from "@/stores/ui";
 import { AutoHide } from "./autoHide";
@@ -13,6 +15,8 @@ export function useAutoHide(): void {
   const zen = useUiStore((s) => s.zen);
   const holds = useUiStore((s) => s.holds);
   const revealRequest = useUiStore((s) => s.revealRequest);
+  // The cursor goes exactly when both bars have gone (`AutoHide.compute`).
+  const chromeHidden = useUiStore((s) => s.cursorHidden);
   const controller = useRef<AutoHide | null>(null);
 
   useEffect(() => {
@@ -56,4 +60,8 @@ export function useAutoHide(): void {
   useEffect(() => {
     if (revealRequest > 0) controller.current?.reveal();
   }, [revealRequest]);
+
+  useEffect(() => {
+    windowSetChromeHidden(chromeHidden).catch(reportError);
+  }, [chromeHidden]);
 }

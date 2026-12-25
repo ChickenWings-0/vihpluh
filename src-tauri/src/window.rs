@@ -11,6 +11,7 @@ pub mod geometry;
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use serde::{Deserialize, Serialize};
 use tauri::{Emitter, LogicalSize, PhysicalPosition, PhysicalSize, WebviewWindow, WindowEvent};
@@ -18,6 +19,7 @@ use ts_rs::TS;
 
 use crate::config::schema::Corner;
 use crate::error::AppResult;
+use crate::platform::taskbar;
 use geometry::{Rect, ResizeEdge};
 
 pub const EVENT_WINDOW_STATE: &str = "window://state";
@@ -95,6 +97,11 @@ pub struct WindowManager {
     /// The last rectangle the window had while plain (not maximized, fullscreen, or PiP).
     last_normal: Mutex<Option<Rect>>,
     store: Mutex<Option<PathBuf>>,
+    /// Whether the window is in front, from its focus events. Not from `is_focused()`: on
+    /// Windows that turns false as soon as the webview inside takes the keyboard, so always.
+    focused: AtomicBool,
+    /// The frontend has hidden its bars: the window shows the picture alone.
+    chrome_hidden: AtomicBool,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
@@ -116,6 +123,27 @@ fn place(window: &WebviewWindow, rect: Rect, can_position: bool) -> tauri::Resul
     Ok(())
 }
 
+/// Whether the taskbar belongs behind the window. In fullscreen, always. In a maximized window
+/// only while the bars are hidden, and only if the window fills its whole monitor, which means
+/// the taskbar hides itself: Windows keeps the last two pixel rows of such a taskbar above
+/// every maximized window, a thin line along the bottom of the picture. With the bars showing
+/// it goes back in front, so the pointer can still bring it up from the screen's edge.
+fn covers_taskbar(state: WindowState, chrome_hidden: bool, fills_monitor: bool) -> bool {
+    match state.mode {
+        WindowMode::Fullscreen => true,
+        WindowMode::Normal => state.maximized && chrome_hidden && fills_monitor,
+        WindowMode::Pip => false,
+    }
+}
+
+/// Whether a maximized window gets all of its monitor: nothing keeps an edge for itself.
+fn maximized_fills_monitor(window: &WebviewWindow) -> bool {
+    window.current_monitor().ok().flatten().is_some_and(|monitor| {
+        let area = monitor.work_area();
+        area.position == *monitor.position() && area.size == *monitor.size()
+    })
+}
+
 impl WindowManager {
     pub fn state(&self) -> WindowState {
         *lock(&self.state)
@@ -126,7 +154,6 @@ impl WindowManager {
         let mut next = self.state();
         next.maximized = window.is_maximized().unwrap_or(false);
         next.minimized = window.is_minimized().unwrap_or(false);
-        next.focused = window.is_focused().unwrap_or(false);
         if next.mode != WindowMode::Pip {
             let fullscreen = window.is_fullscreen().unwrap_or(false);
             // Leaving fullscreen by other means (a window manager shortcut) returns to normal.
@@ -142,16 +169,34 @@ impl WindowManager {
         self.publish(window, next);
     }
 
-    fn publish(&self, window: &WebviewWindow, next: WindowState) {
-        let changed = {
+    fn publish(&self, window: &WebviewWindow, mut next: WindowState) {
+        let previous = {
             let mut state = lock(&self.state);
-            let changed = *state != next;
-            *state = next;
-            changed
+            next.focused = self.focused.load(Ordering::SeqCst);
+            std::mem::replace(&mut *state, next)
         };
-        if changed {
+        if previous != next {
             let _ = window.emit(EVENT_WINDOW_STATE, next);
         }
+        if (previous.mode, previous.maximized) != (next.mode, next.maximized) {
+            self.sync_taskbar(window);
+        }
+    }
+
+    /// The frontend hid its bars, or showed them again.
+    pub fn set_chrome_hidden(&self, window: &WebviewWindow, hidden: bool) {
+        if self.chrome_hidden.swap(hidden, Ordering::SeqCst) != hidden {
+            self.sync_taskbar(window);
+        }
+    }
+
+    fn sync_taskbar(&self, window: &WebviewWindow) {
+        let covered = covers_taskbar(
+            self.state(),
+            self.chrome_hidden.load(Ordering::SeqCst),
+            maximized_fills_monitor(window),
+        );
+        let _ = window.run_on_main_thread(move || taskbar::set_covered(covered));
     }
 
     /// Hooks the window's events. Call once after the window is built. `on_minimized` hears
@@ -167,6 +212,9 @@ impl WindowManager {
                 | WindowEvent::Moved(_)
                 | WindowEvent::Focused(_)
                 | WindowEvent::ScaleFactorChanged { .. } => {
+                    if let WindowEvent::Focused(focused) = event {
+                        manager.focused.store(*focused, Ordering::SeqCst);
+                    }
                     let was_minimized = manager.state().minimized;
                     manager.refresh(&tracked);
                     let minimized = manager.state().minimized;
@@ -214,6 +262,9 @@ impl WindowManager {
             next.always_on_top = true;
         }
         self.publish(window, next);
+        // The toolkit clears its own mark as the last step of leaving fullscreen, after the
+        // events that may already have published the new mode.
+        self.sync_taskbar(window);
         Ok(())
     }
 
@@ -432,6 +483,20 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir.join("window.json")
+    }
+
+    #[test]
+    fn the_taskbar_goes_behind_only_when_the_picture_fills_the_screen_alone() {
+        let normal = WindowState::default();
+        let maximized = WindowState { maximized: true, ..normal };
+        assert!(covers_taskbar(maximized, true, true));
+        assert!(!covers_taskbar(maximized, false, true), "bars showing: the edge must work");
+        assert!(!covers_taskbar(maximized, true, false), "a taskbar that is always there stays");
+        assert!(!covers_taskbar(normal, true, true), "a plain window covers nothing");
+        let fullscreen = WindowState { mode: WindowMode::Fullscreen, ..maximized };
+        assert!(covers_taskbar(fullscreen, false, false), "fullscreen, whatever else holds");
+        let pip = WindowState { mode: WindowMode::Pip, ..maximized };
+        assert!(!covers_taskbar(pip, true, true));
     }
 
     #[test]

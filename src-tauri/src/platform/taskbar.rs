@@ -1,6 +1,7 @@
-//! Taskbar thumbnail toolbar (Windows): Previous · Play/Pause · Next under the window's
-//! taskbar preview. Elsewhere this does nothing — Linux desktops get the same three controls
-//! from MPRIS (`platform::media`).
+//! The window and the Windows taskbar: the thumbnail toolbar (Previous · Play/Pause · Next
+//! under the window's taskbar preview), and whether the taskbar stays behind the window.
+//! Elsewhere this does nothing — Linux desktops get the same three controls from MPRIS
+//! (`platform::media`).
 //!
 //! Everything here runs on the main thread: the toolbar belongs to the window's thread.
 
@@ -108,6 +109,15 @@ pub fn set_playing(playing: bool) {
     super::taskbar_win::set_playing(playing);
     #[cfg(not(windows))]
     let _ = playing;
+}
+
+/// Keeps the taskbar behind the window while it is active, as for a fullscreen window, or
+/// lets it come back in front. Main thread only; a no-op before `install`.
+pub fn set_covered(covered: bool) {
+    #[cfg(windows)]
+    super::taskbar_win::set_covered(covered);
+    #[cfg(not(windows))]
+    let _ = covered;
 }
 
 #[cfg(test)]

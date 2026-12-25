@@ -252,6 +252,9 @@ export const windowPipResize = (
 export const windowPipRefit = () => invoke<void>("window_pip_refit");
 export const windowSetAlwaysOnTop = (enabled: boolean) =>
   invoke<void>("window_set_always_on_top", { enabled });
+/** Tells the core whether the bars are hidden, i.e. the window shows the picture alone. */
+export const windowSetChromeHidden = (hidden: boolean) =>
+  invoke<void>("window_set_chrome_hidden", { hidden });
 export const windowMinimize = () => invoke<void>("window_minimize");
 export const windowToggleMaximize = () => invoke<void>("window_toggle_maximize");
 export const windowClose = () => invoke<void>("window_close");

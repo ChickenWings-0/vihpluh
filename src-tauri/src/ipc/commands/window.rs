@@ -68,6 +68,17 @@ pub fn window_set_always_on_top(
     manager.set_always_on_top(&window, enabled)
 }
 
+/// The bars were hidden or shown: while they are hidden, a maximized window also keeps the
+/// edge of an auto-hidden taskbar off the picture.
+#[tauri::command]
+pub fn window_set_chrome_hidden(
+    manager: State<'_, WindowManager>,
+    window: WebviewWindow,
+    hidden: bool,
+) {
+    manager.set_chrome_hidden(&window, hidden);
+}
+
 #[tauri::command]
 pub fn window_minimize(window: WebviewWindow) -> AppResult<()> {
     Ok(window.minimize()?)
