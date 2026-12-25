@@ -51,8 +51,7 @@ async function ask(expression) {
   socket.close();
   return reply.result?.result?.value;
 }
-const core = (command) =>
-  ask(`window.__TAURI_INTERNALS__.invoke(${JSON.stringify(command)}, {})`).catch(() => null);
+const core = (command) => ask(`window.__TAURI_INTERNALS__.invoke(${JSON.stringify(command)}, {})`);
 
 function picture(name) {
   const path = join(pictures, `${name}.png`);
@@ -65,17 +64,24 @@ function picture(name) {
 }
 
 /** Starts the program with the test pattern, looks at it, and closes its window. */
-async function play(exe, name) {
+async function play(exe, name, log) {
   const env = {
     ...process.env,
     WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}`,
   };
   const program = spawn(exe, [PATTERN], { env, stdio: "ignore" });
   const ended = new Promise((ok) => program.on("exit", ok));
+  let said = "nothing";
   try {
     const playing = await until(async () => {
-      const state = await core("player_snapshot");
-      return state?.status === "playing" && state;
+      try {
+        const state = await core("player_snapshot");
+        said = `${state?.status}, error ${state?.error}`;
+        return state?.status === "playing";
+      } catch (error) {
+        said = `${error}, ${error.cause ?? "no cause given"}`;
+        return false;
+      }
     }, 90);
     check(playing, "it starts and plays");
     await sleep(3000);
@@ -87,10 +93,15 @@ async function play(exe, name) {
     const settingsKept = await core("config_get");
     // Its own close button. Not taskkill: that also closes a hidden window of the toolkit's
     // event loop, and the program then hangs.
-    void core("window_close");
+    core("window_close").catch(() => {});
     const code = await Promise.race([ended, sleep(15_000, "still running")]);
     check(code === 0, `its close button ends it (${code})`);
     return settingsKept;
+  } catch (error) {
+    console.log(`  the program last said: ${said}; exit code ${program.exitCode}`);
+    picture(`${name}-failed`);
+    if (existsSync(log)) console.log(readFileSync(log, "utf8").split("\n").slice(-80).join("\n"));
+    throw error;
   } finally {
     if (program.exitCode === null) run("taskkill", ["/F", "/T", "/PID", String(program.pid)]);
   }
@@ -123,7 +134,7 @@ check(!readFileSync(exe).includes("VCRUNTIME140"), "it needs no C++ runtime to b
 check(run(exe, ["--version"]).stdout.includes(version), "it says its version");
 
 console.log("Use");
-const config = await play(exe, "installed");
+const config = await play(exe, "installed", join(installed, "logs", "vihpluh.log"));
 if (older) check(config?.interface?.theme === "light", "the settings survived the update");
 
 console.log("Uninstall");
@@ -137,7 +148,8 @@ const zip = join(files, "vihpluh-windows-x64-portable.zip");
 const tar = join(process.env.SystemRoot, "System32", "tar.exe");
 check(run(tar, ["-xf", zip, "-C", folder]).status === 0, "the zip unpacks");
 const portable = join(folder, `vihpluh-${version}-windows-x64-portable`);
-const portableConfig = await play(join(portable, "vihpluh.exe"), "portable");
+const portableLog = join(portable, "data", "logs", "vihpluh.log");
+const portableConfig = await play(join(portable, "vihpluh.exe"), "portable", portableLog);
 check(portableConfig?.interface?.theme !== "light", "it does not use the account's settings");
 check(existsSync(join(portable, "data", "data")), "it keeps its files beside itself");
 console.log("Everything works.");

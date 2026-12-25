@@ -3,14 +3,20 @@ name: Release
 # A pushed tag `vX.Y.Z` builds the Windows installer and the portable zip, tries both on a
 # fresh Windows machine, and opens a *draft* release with them and their checksums.
 # Publishing the draft is a manual step. Started by hand it does everything but the draft, to
-# rehearse a release. Needs no secrets beyond the workflow's own token.
+# rehearse a release; given an earlier run, it only tries the files that run built. Needs no
+# secrets beyond the workflow's own token.
 on:
   push:
     tags: ["v*.*.*"]
   workflow_dispatch:
+    inputs:
+      built_by:
+        description: "Try the files of this earlier run (its number) instead of building"
+        required: false
 
 permissions:
   contents: read
+  actions: read
 
 env:
   CARGO_TERM_COLOR: always
@@ -19,6 +25,7 @@ env:
 jobs:
   windows:
     name: Windows installer and portable zip
+    if: "!inputs.built_by"
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -70,6 +77,7 @@ jobs:
   try:
     name: Install, start, and uninstall on a fresh Windows
     needs: windows
+    if: ${{ !cancelled() && (needs.windows.result == 'success' || inputs.built_by) }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -77,6 +85,8 @@ jobs:
         with:
           name: windows
           path: out
+          run-id: ${{ inputs.built_by || github.run_id }}
+          github-token: ${{ github.token }}
       - name: Get the latest published version, to update from
         shell: bash
         env:
@@ -94,6 +104,7 @@ jobs:
   # workflow run, for trying it out.
   fedora:
     name: Fedora RPM
+    if: "!inputs.built_by"
     runs-on: ubuntu-latest
     container: fedora:latest
     steps:
