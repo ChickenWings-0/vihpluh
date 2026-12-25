@@ -100,57 +100,63 @@ export function ShortcutsSheet() {
             <X size={16} strokeWidth={1.5} aria-hidden />
           </button>
         </header>
-        <div className="min-h-0 flex-1 columns-2 gap-8 overflow-y-auto px-5 py-3">
-          {groups.map((group) => (
-            <section
-              key={group.id}
-              aria-label={group.label}
-              className="mb-3 break-inside-avoid-column"
-            >
-              <h3 className="flex h-7 items-center gap-2 font-medium text-fg-3 text-xs uppercase tracking-[0.06em]">
-                {group.label}
-                {group.context && <Chip>panel</Chip>}
-              </h3>
-              {group.rows.map((row) => (
-                <div
-                  key={`${row.context}:${row.actionId}`}
-                  data-shortcut={row.actionId}
-                  className="flex min-h-7 items-center gap-2 py-0.5"
-                >
-                  <span className="min-w-0 flex-1 truncate text-base text-fg">{row.label}</span>
-                  <span className="flex flex-wrap justify-end gap-1">
-                    {row.keys.map((key) => (
-                      <KeyCap key={key} binding={key} />
-                    ))}
-                  </span>
-                </div>
-              ))}
-            </section>
-          ))}
-          {custom.length > 0 && (
-            <section aria-label="Custom" className="mb-3 break-inside-avoid-column">
-              <h3 className="flex h-7 items-center font-medium text-fg-3 text-xs uppercase tracking-[0.06em]">
-                Custom
-              </h3>
-              {custom.map((binding) => (
-                <div key={binding.index} className="flex min-h-7 items-center gap-2 py-0.5">
-                  <span className="min-w-0 flex-1 truncate text-base text-fg">
-                    {customLabel(binding)}
-                  </span>
-                  <span className="flex flex-wrap justify-end gap-1">
-                    {binding.keys.map((key) => (
-                      <KeyCap key={key} binding={key} />
-                    ))}
-                  </span>
-                </div>
-              ))}
-            </section>
-          )}
-          {groups.length === 0 && custom.length === 0 && (
-            <p className="py-8 text-center text-base text-fg-3 [column-span:all]">
-              No shortcut matches.
-            </p>
-          )}
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-3">
+          {/* A box of its own: columns in the scrolling one would fill its height and run on sideways. */}
+          <div className="columns-2 gap-8">
+            {groups.map((group) => (
+              <section
+                key={group.id}
+                aria-label={group.label}
+                className="mb-3 break-inside-avoid-column"
+              >
+                <h3 className="flex h-7 items-center gap-2 font-medium text-fg-3 text-xs uppercase tracking-[0.06em]">
+                  {group.label}
+                  {group.context && <Chip>panel</Chip>}
+                </h3>
+                {group.rows.map((row) => (
+                  <div
+                    key={`${row.context}:${row.actionId}`}
+                    data-shortcut={row.actionId}
+                    className="flex min-h-7 break-inside-avoid items-center gap-2 py-0.5"
+                  >
+                    <span className="min-w-0 flex-1 truncate text-base text-fg">{row.label}</span>
+                    <span className="flex flex-wrap justify-end gap-1">
+                      {row.keys.map((key) => (
+                        <KeyCap key={key} binding={key} />
+                      ))}
+                    </span>
+                  </div>
+                ))}
+              </section>
+            ))}
+            {custom.length > 0 && (
+              <section aria-label="Custom" className="mb-3 break-inside-avoid-column">
+                <h3 className="flex h-7 items-center font-medium text-fg-3 text-xs uppercase tracking-[0.06em]">
+                  Custom
+                </h3>
+                {custom.map((binding) => (
+                  <div
+                    key={binding.index}
+                    className="flex min-h-7 break-inside-avoid items-center gap-2 py-0.5"
+                  >
+                    <span className="min-w-0 flex-1 truncate text-base text-fg">
+                      {customLabel(binding)}
+                    </span>
+                    <span className="flex flex-wrap justify-end gap-1">
+                      {binding.keys.map((key) => (
+                        <KeyCap key={key} binding={key} />
+                      ))}
+                    </span>
+                  </div>
+                ))}
+              </section>
+            )}
+            {groups.length === 0 && custom.length === 0 && (
+              <p className="py-8 text-center text-base text-fg-3 [column-span:all]">
+                No shortcut matches.
+              </p>
+            )}
+          </div>
         </div>
       </div>
     </div>

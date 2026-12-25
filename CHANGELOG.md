@@ -42,6 +42,8 @@ Windows 11; on Linux the video picture is still missing.
   above every maximized window. The taskbar now goes behind the picture while the bars are hidden, as it
   already did in fullscreen, and is back as soon as they show.
 - The picture no longer jumps the wrong way for one frame when the sidebar or the queue opens or closes.
+- The list of all shortcuts (F1) scrolls down to its end. Most of it lay outside the window to the right,
+  where the wheel did not reach.
 - The portable zip stores its entries with `/` separators, so unzip tools other than Windows Explorer
   extract it into a folder instead of into file names containing `\`.
 
