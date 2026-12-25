@@ -1,15 +1,22 @@
 ## Downloads
 
-| File | For |
+For Windows 10 and 11, 64-bit:
+
+| File | What it is |
 |---|---|
-| `vihpluh_*_x64-setup.exe` | Windows 10 / 11 — installs for the current user, no administrator rights needed |
-| `vihpluh-*-windows-x64-portable.zip` | Windows 10 / 11 — unzip anywhere; settings and library stay in the folder |
-| `vihpluh-*.x86_64.rpm` | Fedora — `sudo dnf install ./vihpluh-*.rpm` |
+| `vihpluh-windows-x64-setup.exe` | The installer. Installs for your account only, no administrator rights needed. |
+| `vihpluh-windows-x64-portable.zip` | The portable version. Unzip it anywhere; settings and library stay in its folder. |
 
-Each file has a `.sha256` next to it.
+The files with the version in their name are the same two files. `SHA256SUMS.txt` lists the checksums.
 
-**Fedora and HEVC.** Stock Fedora cannot decode HEVC. For HEVC playback and hardware decoding,
-follow the RPM Fusion steps in the [README](https://github.com/ChickenWings-0/vihpluh#fedora).
+**"Windows protected your PC".** Windows shows this for programs that are not signed and that few people
+have downloaded yet, as is the case here. If you got the file from this page, choose **More info**, then
+**Run anyway**. All files are built by GitHub from the public source code.
+
+**Updating.** Run the installer over your old version, or unzip the new portable version and move your old
+`data` folder into it. Settings, library, and history stay.
+
+**Linux.** There is no package yet: the Linux version builds, but does not show video so far.
 
 ## Licence of these binaries
 
@@ -23,8 +30,6 @@ zip are distributed under the **GNU General Public License, version 3 or later**
 source: this repository at this tag, [mpv](https://github.com/mpv-player/mpv),
 [FFmpeg](https://git.ffmpeg.org/ffmpeg.git), and the library sources and build recipes in the
 repository named above, at the release the script pins.
-
-The **Fedora** package bundles no playback code; it uses the system's `mpv-libs`.
 
 Every bundled component and its licence is listed in
 [THIRD_PARTY_NOTICES.md](https://github.com/ChickenWings-0/vihpluh/blob/main/THIRD_PARTY_NOTICES.md).

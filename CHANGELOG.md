@@ -6,12 +6,51 @@ All notable changes to vihpluh are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] — 2026-12-25
+
+Links to web pages such as YouTube work, and vihpluh can tell you when a new version is out. Tested on
+Windows 11; on Linux the video picture is still missing.
+
+### Added
+- **YouTube and other web page links.** They need yt-dlp, a separate free program that finds the video in
+  a page. When it is missing, vihpluh now says so and, on Windows, offers **Download yt-dlp**. That is
+  about 70 MB together with Deno, the script engine yt-dlp needs for YouTube. Both come from the projects'
+  own GitHub releases and are used only if their checksums match; the link then opens by itself.
+  Settings → Network shows which yt-dlp is in use and can update or remove vihpluh's copy. Nothing is
+  downloaded without a click.
+- "Opening link…", with a Cancel button, while a link takes its time to start.
+- A link that is a list, such as a YouTube playlist or the address of an `.m3u`, fills the queue with its
+  entries. Before, the first one played and the rest were out of reach.
+- **Check for updates**, in the ☰ menu, the command palette, and Settings → General: asks GitHub for the
+  latest version number and says whether yours is older. With "Check for updates daily"
+  (`general.check_updates`, off by default) vihpluh asks once a day by itself and tells you about each new
+  version once, while nothing is playing. Nothing is ever downloaded or installed; the notice has a button
+  that opens the download page.
+
 ### Fixed
+- Open URL: a web page link such as YouTube's failed with "unrecognized file format" when yt-dlp was
+  missing, and went on failing after it was installed until vihpluh was restarted. yt-dlp is now looked for
+  each time a link is opened.
+- A link that cannot be played says why: nothing at that address (404), no such site, the site
+  refused or did not answer, a bad certificate, or yt-dlp's own reason, such as "This video is
+  unavailable". It used to say only "loading failed" or "unrecognized file format".
+- Open URL and Paste and play complete an address typed without `https://` (`example.com/video`).
+- yt-dlp follows `network.proxy`, as streams already did.
+- Stop also works while the first file or link is still opening.
+- Windows, with the taskbar set to hide itself: a thin line no longer shows along the bottom of the
+  picture in a maximized window. It was the last two pixel rows of the hidden taskbar, which Windows keeps
+  above every maximized window. The taskbar now goes behind the picture while the bars are hidden, as it
+  already did in fullscreen, and is back as soon as they show.
+- The portable zip stores its entries with `/` separators, so unzip tools other than Windows Explorer
+  extract it into a folder instead of into file names containing `\`.
+
+### Development
+- Releases: the installer and the portable zip also come under names without a version, so a link to the
+  latest one never breaks. The release workflow installs, starts, and uninstalls them on a fresh Windows
+  before it drafts the release, and the Windows installer names its publisher.
 - Windows builds in GitHub Actions: `pnpm fetch:libmpv` and `pnpm package:portable` no longer stop
   with "Get-FileHash is not recognized" when started from PowerShell 7. SHA-256 and the zip are now
   made through .NET directly, so neither script depends on a PowerShell module.
-- The portable zip stores its entries with `/` separators, so unzip tools other than Windows Explorer
-  extract it into a folder instead of into file names containing `\`.
 - Two Rust tests no longer assume Windows paths or a desktop user folder, so the suite passes in the
   Fedora CI container.
 
@@ -129,5 +168,6 @@ still a placeholder, so nothing has been played on Fedora yet.
 - Snap Layouts are not offered on the custom maximize button (use native decorations).
 - HDR passthrough with an HDR display, multi-monitor behaviour, and screen-reader use are not yet verified.
 
-[Unreleased]: https://github.com/ChickenWings-0/vihpluh/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/ChickenWings-0/vihpluh/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/ChickenWings-0/vihpluh/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/ChickenWings-0/vihpluh/releases/tag/v0.1.0
