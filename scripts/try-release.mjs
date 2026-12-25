@@ -29,6 +29,7 @@ const check = (ok, what) => {
 const run = (file, args) => spawnSync(file, args, { encoding: "utf8", timeout: 180_000 });
 const registry = (name) =>
   /REG_SZ\s+(.*)/.exec(run("reg", ["query", uninstallKey, "/v", name]).stdout)?.[1]?.trim();
+const hash = (file) => createHash("sha256").update(readFileSync(file)).digest("hex");
 const until = async (test, seconds) => {
   for (const end = Date.now() + seconds * 1000; Date.now() < end; await sleep(250)) {
     const value = await test();
@@ -49,7 +50,7 @@ function onWindow(program, script) {
     $box = New-Object Try.Win+Box
     [void][Try.Win]::GetWindowRect($handle, [ref]$box)
     $area = [System.Drawing.Rectangle]::FromLTRB($box.Left, $box.Top, $box.Right, $box.Bottom)
-    $area.Intersect([System.Windows.Forms.Screen]::PrimaryScreen.Bounds)
+    $area.Intersect([System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea)
     ${script}`;
   const encoded = Buffer.from(whole, "utf16le").toString("base64");
   const { stdout, stderr } = run("powershell", ["-NoProfile", "-EncodedCommand", encoded]);
@@ -63,6 +64,7 @@ function onWindow(program, script) {
  * pointer over it first, which brings the bars up for two seconds.
  */
 function look(program, name, wake = false) {
+  const picture = join(pictures, `${name}.png`);
   const point = (x) =>
     `[System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ($area.Left + ${x}), ($area.Top + 200)`;
   const answer = onWindow(
@@ -70,15 +72,14 @@ function look(program, name, wake = false) {
     `${wake ? `${point(300)}; Start-Sleep -Milliseconds 100; ${point(340)}; Start-Sleep -Milliseconds 700` : ""}
     $image = New-Object System.Drawing.Bitmap $area.Width, $area.Height
     [System.Drawing.Graphics]::FromImage($image).CopyFromScreen($area.Location, [System.Drawing.Point]::Empty, $area.Size)
-    $image.Save("${join(pictures, `${name}.png`)}")
+    $image.Save("${picture}")
     $line = 0..29 | ForEach-Object { $image.GetPixel($area.Width * ($_ + 0.5) / 30, $area.Height * 0.35) }
-    @{
-      print = (Get-FileHash "${join(pictures, `${name}.png`)}").Hash
-      colours = @($line | ForEach-Object { "$([int]($_.R -gt 128))$([int]($_.G -gt 128))$([int]($_.B -gt 128))" } | Sort-Object -Unique)
-      bar = $image.GetPixel($area.Width / 2, 12).G
-    } | ConvertTo-Json -Compress`,
+    $line | ForEach-Object { "$([int]($_.R -gt 128))$([int]($_.G -gt 128))$([int]($_.B -gt 128))" }
+    $image.GetPixel($area.Width / 2, 12).G`,
   );
-  return answer ? JSON.parse(answer) : null;
+  if (!answer) return null;
+  const lines = answer.split(/\s+/);
+  return { print: hash(picture), bar: Number(lines.pop()), colours: new Set(lines).size };
 }
 
 /** Starts the program with the test pattern, looks at it, and closes its window. */
@@ -89,7 +90,7 @@ async function play(exe, name, log, light) {
     const first = await until(() => {
       if (program.exitCode !== null) throw new Error(`It ended by itself: ${program.exitCode}`);
       const seen = look(program, name);
-      return seen?.colours.length >= 6 && seen;
+      return seen?.colours >= 6 && seen;
     }, 90);
     check(first, "it starts and shows the test pattern");
     await sleep(3000);
@@ -112,10 +113,7 @@ mkdirSync(pictures, { recursive: true });
 console.log("Checksums");
 for (const line of readFileSync(join(files, "SHA256SUMS.txt"), "utf8").trim().split("\n")) {
   const [sum, name] = line.split("  ");
-  const found = createHash("sha256")
-    .update(readFileSync(join(files, name)))
-    .digest("hex");
-  check(found === sum, name);
+  check(hash(join(files, name)) === sum, name);
 }
 
 console.log("Install");
