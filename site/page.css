@@ -349,7 +349,12 @@ html:not(.js) :is(.pause, .tries, [data-copy], .layouts) {
   outline-offset: -4px;
 }
 
-.stage[data-live] .start {
+.stage:not([data-live]) .wait,
+.stage[data-live] .ask {
+  display: none;
+}
+
+.stage:has([data-ready]) .start {
   visibility: hidden;
 }
 

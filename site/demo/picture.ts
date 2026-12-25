@@ -10,13 +10,16 @@ const host = document.createElement("div");
 export const video = document.createElement("video");
 const lines = document.createElement("div");
 const upper = document.createElement("div");
+const late = document.createElement("p");
 
 host.className = "picture";
 lines.className = "subtitle";
 upper.className = "subtitle subtitle-upper";
+late.className = "late";
+late.textContent = "Loading the film…";
 video.playsInline = true;
 video.preload = "auto";
-host.append(video, lines, upper);
+host.append(video, lines, upper, late);
 host.insertAdjacentHTML(
   "beforeend",
   `<svg width="0" height="0" aria-hidden="true"><filter id="gamma" color-interpolation-filters="sRGB">
@@ -24,6 +27,10 @@ host.insertAdjacentHTML(
   </filter></svg>`,
 );
 document.body.prepend(host);
+
+const waits = (yes: boolean) => () => host.toggleAttribute("data-waits", yes);
+for (const event of ["loadstart", "waiting"]) video.addEventListener(event, waits(true));
+for (const event of ["canplay", "error"]) video.addEventListener(event, waits(false));
 
 export function setMargins(m: Margins): void {
   host.style.inset = [m.top, m.right, m.bottom, m.left].map((part) => `${part * 100}%`).join(" ");

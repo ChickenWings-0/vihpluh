@@ -1214,6 +1214,8 @@ export function openFilm(startAt: number): Promise<unknown> {
   open({ sources: FILM.map((media) => media.source), mode: "replace", startAt });
   return new Promise((done) => {
     for (const event of ["canplay", "error"]) video.addEventListener(event, done, { once: true });
+    // On a slow connection the interface comes first and says that the film is still loading.
+    setTimeout(done, 4000);
   });
 }
 

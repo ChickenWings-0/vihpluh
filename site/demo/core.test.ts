@@ -34,6 +34,18 @@ describe("the demo's core", () => {
     expect(sent.filter((name) => !commands[name ?? ""])).toEqual([]);
   });
 
+  it("does not wait forever for a film that does not load", async () => {
+    const core = await import("./core");
+    vi.useFakeTimers();
+    const ready = vi.fn();
+    void core.openFilm(0).then(ready);
+    await vi.advanceTimersByTimeAsync(3900);
+    expect(ready).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(ready).toHaveBeenCalled();
+    vi.useRealTimers();
+  });
+
   it("queues both parts and moves on", async () => {
     expect((await queue()).items.map((item) => item.title)).toEqual([
       "Sintel, part 1",

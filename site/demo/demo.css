@@ -22,6 +22,21 @@
   object-fit: fill;
 }
 
+.late {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  visibility: hidden;
+  color: var(--text-secondary);
+}
+
+/* A film that is there at once needs no word about it. */
+.picture[data-waits] .late {
+  visibility: visible;
+  transition: visibility 0s 600ms;
+}
+
 .subtitle {
   position: absolute;
   right: 3%;
